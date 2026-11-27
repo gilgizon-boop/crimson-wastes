@@ -505,6 +505,29 @@ select{width:100%;font-family:var(--D);font-size:14px;letter-spacing:.1em;paddin
 .bcard h4{margin:0;font-family:var(--D);font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--bone)}
 .bcard p{margin:0;color:var(--ash);line-height:1.35}
 .bcard .gv{color:var(--ember)}
+html,body{height:100%}
+@supports (height:100dvh){html,body{height:100dvh}}
+.screen,.si,.panel,#status,#perks,#ally{touch-action:pan-y;overscroll-behavior:contain}
+#game{touch-action:none}
+.mob #grain,.mob #scan{display:none}
+.mob .screen{backdrop-filter:none;background:rgba(6,2,4,.96)}
+.mob .panel{backdrop-filter:none}
+.mob .title{filter:none}
+@media (pointer:coarse){.btn{min-height:44px}}
+#rot{position:fixed;inset:0;z-index:100;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:radial-gradient(ellipse at 50% 40%,#2a0b10,#050203);font-family:var(--D);color:var(--bone)}
+#rot .rt{font-size:24px;letter-spacing:.14em;text-transform:uppercase;color:var(--hot)}
+#rot small{color:var(--ash);font-family:var(--B);font-size:14px}
+@media (orientation:portrait) and (pointer:coarse){#rot{display:flex}}
+#hud{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
+.screen{padding-top:max(10px,env(safe-area-inset-top));padding-bottom:max(10px,env(safe-area-inset-bottom))}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:500px){
+  .mg{grid-template-columns:1fr 1fr;gap:10px;max-width:none}
+  .title{font-size:clamp(30px,8vh,46px)}
+  .tag,.drip,.kick{display:none}
+  .side{padding:10px}
+  .codex{max-height:120px}
+  .slog{max-height:90px}
+}
 </style>
 </head>
 <body>
@@ -597,6 +620,11 @@ select{width:100%;font-family:var(--D);font-size:14px;letter-spacing:.1em;paddin
 <div id=toasts></div>
 <div id=hint></div>
 
+<div id=rot>
+  <div class=rt>Поверни телефон</div>
+  <small>Игра работает только в альбомной ориентации</small>
+  <button class="btn primary" id=rotBtn>Во весь экран</button>
+</div>
 <div id=touch>
   <div class=stick id=stL><i></i></div>
   <div class=stick id=stR><i></i></div>
@@ -848,6 +876,15 @@ function gs(c) {
   g.fillRect(0, 0, 128, 128);
   return GC[c] = s;
 }
+function rrect(x, y, w, h, r) {
+  cx.moveTo(x + r, y);
+  cx.lineTo(x + w - r, y); cx.quadraticCurveTo(x + w, y, x + w, y + r);
+  cx.lineTo(x + w, y + h - r); cx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  cx.lineTo(x + r, y + h); cx.quadraticCurveTo(x, y + h, x, y + h - r);
+  cx.lineTo(x, y + r); cx.quadraticCurveTo(x, y, x + r, y);
+  cx.closePath();
+}
+
 function glow(x, y, r, c, a) {
   if (!(a > 0) || !(r > 0)) return;
   cx.globalAlpha = Math.min(1, a);
@@ -893,12 +930,15 @@ let GP = null;
 /* ══════════════════════════════════════════════════════════════
    4. НАСТРОЙКИ И СЛОЖНОСТЬ
    ══════════════════════════════════════════════════════════════ */
+const MOB = (!!window.matchMedia && matchMedia('(pointer: coarse)').matches) || (navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) < 900);
+document.body.classList.toggle('mob', MOB);
+
 const set = {
   diff: ST.get('diff', 'normal'),
   speed: 1,
   vol: ST.get('vol', .75),
   shake: true,
-  q: 'high'
+  q: MOB ? 'low' : 'high'
 };
 
 const DIF = {
@@ -1645,12 +1685,12 @@ $('tAuto').addEventListener('click', () => {
 function resize() {
   VW = innerWidth;
   VH = innerHeight;
-  dpr = Math.min(devicePixelRatio || 1, QP[set.q].dpr);
+  dpr = Math.min(devicePixelRatio || 1, QP[set.q].dpr, MOB ? 1.25 : 9);
   cv.width = Math.max(1, VW * dpr | 0);
   cv.height = Math.max(1, VH * dpr | 0);
   cv.style.width = VW + 'px';
   cv.style.height = VH + 'px';
-  cam.z = cl(Math.min(VW, VH) / 820, .54, 1.04);
+  cam.z = cl(Math.min(VW, VH) / 820, MOB ? .62 : .54, 1.04);
   const r = mm.getBoundingClientRect();
   mm.width = Math.max(80, (r.width | 0) || 168);
   mm.height = Math.max(60, (r.height | 0) || 122);
@@ -6463,7 +6503,7 @@ function drawP() {
     const charge = cl(1 - P.bpc / bpi(), 0, 1), mk = P.st.mk2 > 0;
     cx.fillStyle = mk ? '#142b3a' : '#35172f';
     cx.strokeStyle = mk ? C.volt : C.mag; cx.lineWidth = 2;
-    cx.beginPath(); cx.roundRect(-17, -7, 10, 14, 3); cx.fill(); cx.stroke();
+    cx.beginPath(); rrect(-17, -7, 10, 14, 3); cx.fill(); cx.stroke();
     cx.fillStyle = mk ? '#7df9ff' : '#ff2e88';
     cx.globalAlpha = .55 + charge * .45; cx.fillRect(-15, -4, 6, 8); cx.globalAlpha = 1;
     cx.fillStyle = '#171c22'; cx.fillRect(-9, -5, 2, 10);
@@ -7644,6 +7684,15 @@ $('bPause').addEventListener('click', () => {
   state === 'playing' ? pause() : state === 'paused' && resume();
 });
 $('bStart').addEventListener('click', startRun);
+if ($('rotBtn')) $('rotBtn').addEventListener('click', async () => {
+  try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen(); } catch (e) {}
+  try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape'); } catch (e) {}
+});
+if (MOB && window.matchMedia) {
+  const pm = matchMedia('(orientation: portrait)');
+  const onTurn = () => { if (pm.matches && state === 'playing' && !P.dead) pause(); };
+  if (pm.addEventListener) pm.addEventListener('change', onTurn); else if (pm.addListener) pm.addListener(onTurn);
+}
 $('bResume').addEventListener('click', resume);
 $('bBest').addEventListener('click', openBest);
 $('bBack').addEventListener('click', () => screens('pause'));
