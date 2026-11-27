@@ -528,6 +528,18 @@ html,body{height:100%}
   .codex{max-height:120px}
   .slog{max-height:90px}
 }
+.mobseg{display:none}
+.mob .mobseg{display:flex;flex-direction:column;gap:6px;margin:14px 0 4px}
+.mob #menu .mg{grid-template-columns:1fr !important;max-width:520px}
+.mob #menu .panel.side,.mob #menu .panel.story,.mob #menu .panel.cxp,.mob #menu .tag,.mob #menu .drip,.mob #menu .kick,.mob #menu .recs,.mob #menu #bHow,.mob #menu #dSeg{display:none}
+.mob #menu .title{font-size:clamp(40px,12vh,80px)}
+.mob #menu .mact{margin-top:8px}
+.mob #menu #bStart{width:100%}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:500px){
+  .mob #menu .mg{grid-template-columns:1fr !important}
+  .mob #menu .title{font-size:clamp(34px,11vh,56px)}
+  .mob .mobseg{margin:8px 0 2px}
+}
 </style>
 </head>
 <body>
@@ -640,6 +652,14 @@ html,body{height:100%}
         <h1 class=title>Crimson<span>Wastes</span></h1>
         <div class=drip></div>
         <p class=tag>Из шлюзов лаборатории лезут мутанты и <i>зомби-сотрудники</i>; каждый третий — солдат с «Осой». <q>Радиоактивные</q> ауры точат здоровье, <u>змей</u> бьёт током, инопланетянин взрывом гасит турели и дроны. С десятой волны выползает <var>ВЕЛИКИЙ ЗМЕЙ</var> из десяти секций, а маги поджигают всё живое. Расстреливай шлюзы, ставь турели, лови <b>молнию</b> и <b>БФГ99</b>.</p>
+        <div class="mobseg" id=dSeg3>
+          <span class=lbl>Сложность</span>
+          <div class=seg>
+            <button data-d=easy>Легко</button>
+            <button data-d=normal class=on>Норма</button>
+            <button data-d=nightmare>Кошмар</button>
+          </div>
+        </div>
         <div class=mact>
           <button class="btn primary big" id=bStart>В бой</button>
           <button class="btn ghost" id=bHow>Управление</button>
@@ -7650,7 +7670,7 @@ $('codex').innerHTML = CODEX.map(b =>
    33. НАСТРОЙКИ
    ══════════════════════════════════════════════════════════════ */
 function syncSet() {
-  document.querySelectorAll('#dSeg button,#dSeg2 button').forEach(b =>
+  document.querySelectorAll('#dSeg button,#dSeg2 button,#dSeg3 button').forEach(b =>
     b.classList.toggle('on', b.dataset.d === set.diff));
   $('dDesc').textContent = DIF[set.diff].d;
   document.querySelectorAll('#sSeg button').forEach(b =>
@@ -7660,7 +7680,7 @@ function syncSet() {
   $('qual').value = set.q;
 }
 
-document.querySelectorAll('#dSeg button,#dSeg2 button').forEach(b =>
+document.querySelectorAll('#dSeg button,#dSeg2 button,#dSeg3 button').forEach(b =>
   b.addEventListener('click', () => {
     set.diff = b.dataset.d;
     ST.set('diff', set.diff);
