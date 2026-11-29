@@ -540,6 +540,16 @@ html,body{height:100%}
   .mob #menu .title{font-size:clamp(34px,11vh,56px)}
   .mob .mobseg{margin:8px 0 2px}
 }
+.cmp{margin-top:10px;border:1px solid rgba(255,45,63,.22);padding:8px 10px}
+.cmp .ct{font-family:var(--D);font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--bone);margin-bottom:4px}
+.cg{display:grid;grid-template-columns:1.2fr .8fr .8fr .8fr;gap:2px 8px;font-size:13px;align-items:center}
+.cg small{color:var(--ash);font-size:11px;text-align:right}
+.cg b{text-align:right;font-weight:600}
+.cg i{font-style:normal;text-align:right}
+.cg span{color:var(--ash)}
+.cg .up{color:#7ddc8a}
+.cg .dn{color:var(--hot);font-style:normal}
+.cg em{font-style:normal}
 </style>
 </head>
 <body>
@@ -1411,6 +1421,12 @@ const PK = [
   { i:'fireproof', n:'Огнеупорный',        d:'Горение слабее на 1 HP/с за уровень: 5 → 4 → 3 → 2 HP/с.',                 c:C.ember, ic:'fire',   m:3, r:'Редкий',     w:6,   f:s=>s.fp+=1 },
   { i:'fury',      n:'Ярость',             d:'Ниже 50% HP — ярость на 10 сек: +25% скорости и +5% урона. Ур.2: +30% и +10%. В ярости вампиризм не лечит.', c:C.hot, ic:'fury', m:2, r:'Редкий', w:6, f:s=>s.fury+=1 },
   { i:'nimble',    n:'Вертлявый',          d:'1 из 8 шанс увернуться от пуль, яда и паутины врага. Уворот полностью отменяет урон и эффект.', c:C.acid, ic:'dodge', m:1, r:'Эпический', w:4, f:s=>s.dg+=1 },
+  { i:'pmag',  n:'Улучшенный магазин',  d:'Оса: +15% скорострельности.',                                   c:C.amber, ic:'rate',  m:1, r:'Редкий',   w:6, f:s=>s.pfr+=.15 },
+  { i:'plong',  n:'Длинный ствол',         d:'Оса: +5% урона.',                                               c:C.hot,   ic:'dmg',   m:1, r:'Редкий',   w:6, f:s=>s.pdm+=.05 },
+  { i:'pfire',  n:'Зажигательные патроны', d:'Пули «Осы» поджигают врага: 5 урона в секунду, 3 сек.',          c:C.ember, ic:'fire',  m:1, r:'Эпический', w:5, f:s=>s.ign+=1 },
+  { i:'twin',   n:'Вторая Оса',          d:'Стрельба из двух стволов: пули Осы чередуются слева и справа, темп +50%.', c:C.amber, ic:'rate', m:1, r:'Эпический', w:4, f:s=>{ s.twin+=1; s.pfr+=.5; } },
+  { i:'sgLong', n:'Кабан: длинный ствол',  d:'Дальность дроби Кабана +25%.',                                  c:C.ice,   ic:'dmg',  m:1, r:'Редкий',   w:6, f:s=>s.sgR+=.25 },
+  { i:'sgPierce', n:'Гаусс дробовик',       d:'Гаусс патрон Кабана пробивает врагов насквозь: +3 пробития.', c:C.ice, ic:'pierce', m:1, r:'Эпический', w:4, f:s=>s.sgP+=3 },
   { i:'exo1',  n:'Экзоскелет MK1', d:'+20 ХП, +10% скорости перемещения, +1 слот для оружия.', c:C.amber, ic:'shield', m:1, r:'Эпический', w:4,
     f:(s,p)=>{ s.maxHp += 20; s.spd += .10; p.hp = Math.min(s.maxHp, p.hp + 20); p.slots.push(null); } },
   { i:'exo2',  n:'Экзоскелет MK2', d:'Элитный. 1 ур.: +30 ХП, +20% скорости. 2 ур.: +5 ХП. 3 ур.: +5 ХП, +5% скорости.', c:C.volt, ic:'shield', m:3, r:'Легендарный', w:2, elite:1,
@@ -1506,7 +1522,7 @@ function base() {
     pi:0, bn:0, sz:1, boom:0, mag:1, dcd:2.1, dd:1, crit:.05,
     th:0, mu:0, luck:1, xp:1, ex:0, ch:0, ac:0, ir:0, is:0,
     dop:0, ddmg:0, fb:0, fd:0, dr:0, bp:0, mk2:0, td:0,
-    pr:0, sr:0, rb:0, sp:0, gd:0, rr:0, fp:0, fury:0, dg:0, ia:0
+    pr:0, sr:0, rb:0, sp:0, gd:0, rr:0, fp:0, fury:0, dg:0, ia:0, pfr:1, pdm:1, ign:0, twin:0, sgR:1, sgP:0
   };
 }
 P.st = base();
@@ -1992,27 +2008,60 @@ function agileSteal(e) {
   return true;
 }
 
+function statsOf(id, am) {
+  const w = WP[id], st = P.st, pis = id === 'pistol';
+  const dmg = w.dmg * st.dmg * furyDm() * (pis ? st.pdm : 1);
+  const rate = w.rate * st.rate * (pis ? st.pfr : 1);
+  const pl = w.pl + (w.ty === 'bfg' ? 0 : st.mu);
+  return { dmg: Math.round(dmg), rate: +rate.toFixed(1), pl, pi: w.pi + st.pi, am, dps: Math.round(dmg * rate * pl) };
+}
+
+function cmpBlock(title, a, b) {
+  const rows = [['Урон', a.dmg, b.dmg], ['Темп', a.rate, b.rate], ['Пуль', a.pl, b.pl],
+    ['Пробитие', a.pi, b.pi], ['Патроны', a.am, b.am], ['Урон/сек', a.dps, b.dps]];
+  const body = rows.map(([l, x, y]) => {
+    const fx = x === Infinity ? '∞' : x, fy = y === Infinity ? '∞' : y;
+    let d = '';
+    if (typeof x === 'number' && typeof y === 'number' && isFinite(x) && isFinite(y) && x !== y) {
+      const diff = +(y - x).toFixed(1);
+      d = `<em class=${diff > 0 ? 'up' : 'dn'}>${diff > 0 ? '▲' : '▼'}${Math.abs(diff)}</em>`;
+    }
+    return `<span>${l}</span><b>${fx}</b><b>${fy}</b><i>${d}</i>`;
+  }).join('');
+  return `<div class=cmp><div class=ct>${title}</div><div class=cg><span></span><small>сейчас</small><small>новое</small><i></i>${body}</div></div>`;
+}
+
 function openPick() {
   const id = PICK.id, w = WP[id], st = P.st;
   const tier = ['Обычный', 'Редкий', 'Эпический', 'Легендарный'][w.t - 1] || 'Обычный';
-  const dmgP = Math.round(w.dmg * st.dmg * furyDm());
-  const rate = (w.rate * st.rate).toFixed(1);
-  const pl = w.pl + (w.ty === 'bfg' ? 0 : st.mu);
-  const pierce = w.pi + st.pi;
-  const am = PICK.am === Infinity ? '∞' : PICK.am;
+  const nw = statsOf(id, PICK.am);
   $('pkT').textContent = w.n + ' · ' + w.c;
-  $('pkSub').textContent = 'Слот 1 всегда «Оса». Занятый слот: старое оружие выбросится на землю — его можно подобрать снова.';
-  $('pkCards').innerHTML =
-    `<div class="card pkc" style="color:${w.col}">` +
+  $('pkSub').textContent = 'Слот 1 всегда «Оса». Сравни характеристики и выбери слот.';
+  let html = `<div class="card pkc" style="color:${w.col}">` +
     `<div class=rr style="color:${RAR[tier]}">${tier}</div><h3>${w.n}</h3>` +
-    `<div class=wrow><span>Урон за выстрел</span><b>${w.dmg} <em>(${dmgP})</em></b></div>` +
-    `<div class=wrow><span>Темп</span><b>${rate} выстр/с</b></div>` +
-    `<div class=wrow><span>Пуль за выстрел</span><b>${pl}</b></div>` +
-    `<div class=wrow><span>Пробитие</span><b>${pierce}</b></div>` +
-    `<div class=wrow><span>Боезапас</span><b>${am}</b></div>` +
+    `<div class=wrow><span>Урон за выстрел</span><b>${w.dmg} <em>(${nw.dmg})</em></b></div>` +
+    `<div class=wrow><span>Темп</span><b>${nw.rate} выстр/с</b></div>` +
+    `<div class=wrow><span>Пуль за выстрел</span><b>${nw.pl}</b></div>` +
+    `<div class=wrow><span>Пробитие</span><b>${nw.pi}</b></div>` +
+    `<div class=wrow><span>Боезапас</span><b>${PICK.am === Infinity ? '∞' : PICK.am}</b></div>` +
     `</div>`;
+  P.slots.forEach((cur, i) => {
+    if (i === 0 || !cur) return;
+    const cw = WP[cur.id];
+    const cs = statsOf(cur.id, cur.am);
+    html += cmpBlock('Слот ' + (i + 1) + ' · ' + cw.n, cs, nw);
+  });
+  $('pkCards').innerHTML = html;
   const btns = $('pkBtns');
   btns.innerHTML = '';
+  const dup = P.slots.findIndex((x, j) => j > 0 && x && x.id === id);
+  if (dup > 0 && PICK.am !== Infinity) {
+    const b = document.createElement('button');
+    b.className = 'btn primary';
+    b.textContent = 'Пополнить «' + w.n + '» (+' + PICK.am + ' патр.)';
+    b.addEventListener('click', () => addAmmo(dup));
+    btns.appendChild(b);
+  }
   P.slots.map((_, j) => j).slice(1).forEach(i => {
     const cur = P.slots[i];
     const cw = cur ? WP[cur.id] : null;
@@ -2023,16 +2072,32 @@ function openPick() {
     b.textContent = label;
     b.addEventListener('click', () => choosePick(i));
     btns.appendChild(b);
+    if (cur) {
+      const t = document.createElement('button');
+      t.className = 'btn ghost';
+      t.textContent = 'Слот ' + (i + 1) + ' · заменить «' + cw.n + '», потратить его на арсенал (+10%)';
+      t.addEventListener('click', () => spendOld(i));
+      btns.appendChild(t);
+    }
   });
+  if (PICK.am !== Infinity) {
+    const sp = document.createElement('button');
+    sp.className = 'btn ghost';
+    sp.textContent = 'Потратить «' + w.n + '» на арсенал (+10% всем стволам)';
+    sp.addEventListener('click', spendNew);
+    btns.appendChild(sp);
+  }
   const skip = document.createElement('button');
   skip.className = 'btn ghost';
-  skip.textContent = 'Не брать (оставить на земле)';
+  skip.textContent = 'Не брать — выбросить на землю';
   skip.addEventListener('click', skipPick);
   btns.appendChild(skip);
   screens('pick');
 }
 
 function dropNear(id, am) {
+  const kept = PU.filter(q => q.keep);
+  if (kept.length >= 6) PU.splice(PU.indexOf(kept[0]), 1);
   const a = P.aim + Math.PI;
   const k = drop(P.x + Math.cos(a) * 60, P.y + Math.sin(a) * 60, 'weapon');
   k.w = id;
@@ -2040,8 +2105,60 @@ function dropNear(id, am) {
   k.bc = true;
   k.np = true;
   k.keep = true;
-  k.l = 90;
+  k.l = 1e9;
   return k;
+}
+
+function spendArsenal(pct) {
+  let gained = 0;
+  P.slots.forEach((sl, i) => {
+    if (i === 0 || !sl) return;
+    const base = WP[sl.id].am;
+    const before = sl.am;
+    sl.am = Math.min(base * 2, sl.am + Math.max(1, Math.round(base * pct)));
+    gained += sl.am - before;
+  });
+  return gained;
+}
+
+function spendNew() {
+  if (state !== 'pick' || !PICK) return;
+  const id = PICK.id;
+  const gained = spendArsenal(.1);
+  toast('«' + WP[id].n + '» потрачен: арсенал +' + gained + ' патр.', WP[id].col);
+  S.pick();
+  syncSlots(true);
+  PICK = null;
+  state = 'playing';
+  screens('');
+}
+
+function spendOld(i) {
+  if (state !== 'pick' || !PICK || i < 1 || i >= P.slots.length || !P.slots[i]) return;
+  const id = PICK.id, old = P.slots[i];
+  P.slots[i] = { id, am: PICK.am };
+  P.sl = i;
+  P.spin = 0;
+  PICK = null;
+  const gained = spendArsenal(.1);
+  toast('«' + WP[old.id].n + '» потрачен на арсенал: +' + gained + ' патр.', WP[old.id].col);
+  S.pick();
+  syncSlots(true);
+  state = 'playing';
+  screens('');
+}
+
+function addAmmo(i) {
+  if (state !== 'pick' || !PICK || !P.slots[i]) return;
+  const id = PICK.id, cap = WP[id].am * 2;
+  const before = P.slots[i].am;
+  P.slots[i].am = Math.min(cap, before + PICK.am);
+  toast('«' + WP[id].n + '»: патронов ' + P.slots[i].am + ' (+' + (P.slots[i].am - before) + ')', WP[id].col);
+  S.pick();
+  syncSlots(true);
+  PICK = null;
+  state = 'playing';
+  screens('');
 }
 
 function skipPick() {
@@ -2116,7 +2233,7 @@ const ARMS = {
   spiderBrute: 'паутина: обездвиживает на 2.5 сек',
   boss: 'таран, залпы, подкрепления',
   greatSerpent: '10 секций, электрошок, рождает малых змей',
-  superboss: 'рождает мутантов, вампира каждые 5 сек'
+  superboss: 'гигантская амёба: внутри созревают и выходят новые мутанты, вампир каждые 5 сек'
 };
 
 function drawMonsterIcon(g, ty, grom, locked) {
@@ -2453,7 +2570,7 @@ function shoot() {
   if (!s) return;
   const w = WP[s.id], st = P.st;
   if (s.am <= 0) { empty(); return; }
-  const rate = w.rate * st.rate * (DB.shk > 0 ? .5 : 1) * (w.spin ? lp(.35, 1, P.spin) : 1);
+  const rate = w.rate * st.rate * (s.id === 'pistol' ? st.pfr : 1) * (DB.shk > 0 ? .5 : 1) * (w.spin ? lp(.35, 1, P.spin) : 1);
   P.fcd = 1 / rate;
   const ax = P.x + Math.cos(P.aim) * (P.r + 10);
   const ay = P.y + Math.sin(P.aim) * (P.r + 10);
@@ -2462,20 +2579,27 @@ function shoot() {
     lightning(w, ax, ay);
   } else {
     const pl = w.pl + (w.ty === 'bfg' ? 0 : st.mu);
+    const pier = w.pi + st.pi + (s.id === 'shotgun' ? st.sgP : 0);
     const sp = w.sp * (pl > 1 ? 1 : .7) + (w.spin ? (1 - P.spin) * .1 : 0);
     for (let i = 0; i < pl; i++) {
       const off = pl > 1 ? (i - (pl - 1) / 2) * .055 : 0;
       const a = P.aim + off + rnd(-sp, sp);
       const v = w.v * rnd(.94, 1.06);
+      let tox = 0, toy = 0;
+      if (s.id === 'pistol' && st.twin > 0) {
+        P.tw = -(P.tw || -1);
+        tox = Math.cos(P.aim + Math.PI / 2) * 9 * P.tw;
+        toy = Math.sin(P.aim + Math.PI / 2) * 9 * P.tw;
+      }
       B.push({
-        x: ax, y: ay, px: ax, py: ay,
+        x: ax + tox, y: ay + toy, px: ax + tox, py: ay + toy,
         vx: Math.cos(a) * v, vy: Math.sin(a) * v,
-        dm: w.dmg * st.dmg * furyDm(),
+        dm: w.dmg * st.dmg * furyDm() * (s.id === 'pistol' ? st.pdm : 1),
         r: w.r * st.sz * (w.ty === 'flame' ? rnd(.7, 1.2) : 1),
-        l: w.life * (w.ty === 'flame' ? rnd(.8, 1.2) : 1),
+        l: w.life * (w.ty === 'flame' ? rnd(.8, 1.2) : 1) * (s.id === 'shotgun' ? st.sgR : 1),
         c: w.col, t: w.ty || 'b',
-        pi: w.pi + st.pi, bn: st.bn, kb: w.kb,
-        hit: (w.pi + st.pi > 0 || w.ty === 'flame') ? new Set() : null,
+        pi: pier, bn: st.bn, kb: w.kb, ign: s.id === 'pistol' && st.ign > 0,
+        hit: (pier > 0 || w.ty === 'flame') ? new Set() : null,
         boom: w.boom ? { r: w.boom.r, d: w.boom.d * st.dmg } : null,
         burst: w.burst ? { r: w.burst.r, n: w.burst.n, d: w.burst.d * st.dmg } : null,
         frag: w.ty === 'bfg' ? 0 : st.boom,
@@ -3802,6 +3926,11 @@ function updE(e, dt) {
 
   if (isFrz(e)) { e.vx *= .75; e.vy *= .75; return; }
 
+  if (e.pb > 0) {
+    e.pbt -= dt;
+    if (e.pbt <= 0) { e.pbt = .25; e.pb -= .25; dmgE(e, BURN_DPS * .25, rnd(0, TAU), 0, false); }
+  }
+
   /* горение врага от огнемёта игрока */
   if (e.burn > 0) {
     e.bt -= dt;
@@ -3888,20 +4017,32 @@ function updE(e, dt) {
     ax = Math.cos(ang) * .85;
     ay = Math.sin(ang) * .85;
     e.s1 -= dt; e.s5 -= dt; e.burst -= dt; e.slam -= dt;
-    if (e.s1 <= 0) {
+    if (e.s1 <= 0 && !e.larva) {
       e.s1 += 1;
       if (E.length < cap()) {
         const pool = ['crawler', 'runner', 'crawler', 'infector', 'poisoner',
                       'splitter', 'bomber', 'thief', 'zombie'];
         if (W.n >= 6) pool.push('brute', 'vampire', 'soldier', 'radThick');
         if (W.n >= 10) pool.push('mage', 'flamer');
-        const a = rnd(0, TAU);
-        spawn(pk(pool),
-          cl(e.x + Math.cos(a) * (e.r + 40), 40, AR.w - 40),
-          cl(e.y + Math.sin(a) * (e.r + 40), 40, AR.h - 40));
-        W.tot++;
-        ring(e.x, e.y, e.r + 40, C.levi, .3);
-        S.spwn();
+        e.larva = { t: 1.35, total: 1.35, a: rnd(0, TAU), ty: pk(pool) };
+        ring(e.x, e.y, e.r * .72, C.levi, .18);
+      }
+    }
+    if (e.larva) {
+      e.larva.t -= dt;
+      if (e.larva.t <= 0) {
+        const a = e.larva.a;
+        const sx = cl(e.x + Math.cos(a) * (e.r + 28), 40, AR.w - 40);
+        const sy = cl(e.y + Math.sin(a) * (e.r + 28), 40, AR.h - 40);
+        const newborn = spawn(e.larva.ty, sx, sy);
+        if (newborn) {
+          W.tot++;
+          ring(e.x + Math.cos(a) * e.r, e.y + Math.sin(a) * e.r, 58, C.levi, .42);
+          burst(sx, sy, 8, a, .7, '#ff6b9a');
+          spark(sx, sy, 10, '#ffd0df', a);
+          S.spwn();
+        }
+        e.larva = null;
       }
     }
     if (e.s5 <= 0) {
@@ -4733,6 +4874,7 @@ function updBullets(dt) {
         else if (b.boom) { explode(b.x, b.y, b.boom.r, b.boom.d, C.ember, false); dead = true; }
         else if (b.frag > 0) explode(b.x, b.y, 46, b.dm * .35, C.ember, false);
         if (b.t === 'flame' && !h.great) { h.burn = Math.max(h.burn, 1.6); h.bt = .1; }
+        if (b.ign && !h.great) { h.pb = BURN_T; h.pbt = .25; }
         dmgE(h, dm, dir, b.kb, crit, si);
         spark(b.x, b.y, b.t === 'plasma' ? 6 : 3, b.c, dir + Math.PI);
         if (b.t === 'plasma') light(b.x, b.y, 70, b.c, .14);
@@ -6113,7 +6255,108 @@ function drawE() {
       }
     }
 
-    if (e.zom) {
+    if (e.sup) {
+      // ЛЕВИАФАН-АМЁБА: полупрозрачная оболочка, пульсация и видимые зародыши.
+      const pulse = 1 + Math.sin(e.ph * 1.7) * .045 + Math.sin(e.ph * .63) * .025;
+      const wobble = Math.sin(e.ph * 1.15) * .035;
+      cx.save();
+      cx.translate(e.x, e.y);
+      cx.rotate(Math.sin(e.ph * .23) * .08);
+      cx.scale(pulse, 1 / pulse);
+      const r = e.r;
+
+      // Мягкая тень под телом.
+      cx.fillStyle = 'rgba(0,0,0,.42)';
+      cx.beginPath(); cx.ellipse(5, r * .16, r * 1.13, r * .91, 0, 0, TAU); cx.fill();
+
+      // Неровный органический контур.
+      cx.beginPath();
+      for (let i = 0; i <= 24; i++) {
+        const a = i / 24 * TAU;
+        const wave = 1 + Math.sin(a * 3 + e.ph * .8) * (.055 + wobble) +
+          Math.sin(a * 5 - e.ph * .52) * .035;
+        const rr = r * wave;
+        const x = Math.cos(a) * rr, y = Math.sin(a) * rr;
+        if (!i) cx.moveTo(x, y); else cx.lineTo(x, y);
+      }
+      cx.closePath();
+
+      const membrane = cx.createRadialGradient(-r * .28, -r * .34, r * .08, 0, 0, r * 1.12);
+      membrane.addColorStop(0, 'rgba(255,145,174,.88)');
+      membrane.addColorStop(.28, 'rgba(194,25,75,.78)');
+      membrane.addColorStop(.68, 'rgba(104,5,36,.72)');
+      membrane.addColorStop(.9, 'rgba(255,39,91,.52)');
+      membrane.addColorStop(1, 'rgba(39,2,15,.9)');
+      cx.fillStyle = membrane; cx.fill();
+      cx.lineWidth = Math.max(4, r * .055);
+      cx.strokeStyle = 'rgba(255,94,139,.88)'; cx.stroke();
+
+      // Внутренняя полупрозрачная масса и сосудистые перегородки.
+      cx.fillStyle = 'rgba(255,92,132,.17)';
+      cx.beginPath(); cx.ellipse(-r*.08, r*.03, r*.76, r*.66, -.22, 0, TAU); cx.fill();
+      cx.strokeStyle = 'rgba(255,180,196,.22)';
+      cx.lineWidth = Math.max(2, r*.018);
+      for (let i = 0; i < 7; i++) {
+        const a = i / 7 * TAU + e.ph * .08;
+        cx.beginPath();
+        cx.moveTo(Math.cos(a)*r*.16, Math.sin(a)*r*.16);
+        cx.bezierCurveTo(Math.cos(a+.35)*r*.5, Math.sin(a+.35)*r*.5,
+          Math.cos(a-.25)*r*.82, Math.sin(a-.25)*r*.82,
+          Math.cos(a)*r*.91, Math.sin(a)*r*.91);
+        cx.stroke();
+      }
+
+      // Несколько существ разной стадии развития, видимых сквозь оболочку.
+      for (let i = 0; i < 5; i++) {
+        const a = i * 2.399 + e.ph * (.12 + i*.008);
+        const orbit = r * (.18 + (i%3)*.13);
+        const lx = Math.cos(a) * orbit + Math.sin(e.ph*1.1+i)*r*.045;
+        const ly = Math.sin(a) * orbit + Math.cos(e.ph*.9+i)*r*.045;
+        const lr = r * (.075 + (i%3)*.018);
+        cx.fillStyle = 'rgba(28,2,18,.48)';
+        cx.beginPath(); cx.ellipse(lx+3, ly+4, lr*1.2, lr*.83, a, 0, TAU); cx.fill();
+        const lg = cx.createRadialGradient(lx-lr*.3, ly-lr*.35, 1, lx, ly, lr*1.25);
+        lg.addColorStop(0, 'rgba(255,226,210,.98)');
+        lg.addColorStop(.35, 'rgba(255,104,145,.96)');
+        lg.addColorStop(1, 'rgba(76,3,31,.96)');
+        cx.fillStyle = lg;
+        cx.beginPath(); cx.ellipse(lx, ly, lr, lr*.72, a, 0, TAU); cx.fill();
+        cx.strokeStyle = 'rgba(255,205,220,.7)'; cx.lineWidth = 1.8; cx.stroke();
+        cx.fillStyle = 'rgba(255,245,220,.9)';
+        cx.beginPath(); cx.arc(lx+lr*.2, ly-lr*.12, Math.max(2,lr*.16), 0, TAU); cx.fill();
+      }
+
+      // Зародыш, который прямо сейчас движется к оболочке и скоро выйдет наружу.
+      if (e.larva) {
+        const progress = 1 - e.larva.t / e.larva.total;
+        const a = e.larva.a;
+        const dist = r * (.08 + progress * .78);
+        const lx = Math.cos(a)*dist, ly = Math.sin(a)*dist;
+        const lr = r * (.095 + progress*.025);
+        cx.save();
+        cx.translate(lx, ly); cx.rotate(a);
+        cx.fillStyle = 'rgba(255,220,230,.96)';
+        cx.beginPath(); cx.ellipse(0,0,lr*1.35,lr*.78,0,0,TAU); cx.fill();
+        cx.fillStyle = 'rgba(110,3,36,.95)';
+        cx.beginPath(); cx.ellipse(lr*.25,0,lr*.68,lr*.48,0,0,TAU); cx.fill();
+        cx.fillStyle = '#fff0df';
+        cx.beginPath(); cx.arc(lr*.65,-lr*.12,Math.max(2,lr*.13),0,TAU); cx.fill();
+        cx.restore();
+        cx.strokeStyle = 'rgba(255,188,210,.42)';
+        cx.lineWidth = 2; cx.setLineDash([5,7]);
+        cx.beginPath(); cx.arc(0,0,r*.88,a-.16,a+.16); cx.stroke(); cx.setLineDash([]);
+      }
+
+      // Блики на влажной поверхности и пульсирующие мембранные пятна.
+      cx.strokeStyle = 'rgba(255,224,232,.5)'; cx.lineWidth = Math.max(3,r*.025);
+      cx.beginPath(); cx.ellipse(-r*.28,-r*.48,r*.27,r*.09,-.55,Math.PI*1.05,Math.PI*1.9); cx.stroke();
+      for (let i=0;i<3;i++) {
+        const a=e.ph*.22+i*TAU/3;
+        cx.fillStyle='rgba(255,45,105,.25)';
+        cx.beginPath(); cx.arc(Math.cos(a)*r*.82,Math.sin(a)*r*.82,r*(.07+.018*Math.sin(e.ph*2+i)),0,TAU); cx.fill();
+      }
+      cx.restore();
+    } else if (e.zom) {
       // Лабораторные зомби: читаемый силуэт человека строго сверху.
       const z = e.r / 16, walk = Math.sin(e.ph * 2.2) * (efz ? 0 : 2.2) * z;
       cx.save();
@@ -6258,10 +6501,11 @@ function drawE() {
       }
     }
     if (e.sup) {
-      glow(e.x, e.y, e.r * 1.6, C.levi, .22);
-      for (let i = 0; i < 6; i++) {
-        const a = e.rot * .5 + i / 6 * TAU;
-        glow(e.x + Math.cos(a) * e.r * .62, e.y + Math.sin(a) * e.r * .62, e.r * .22, C.vamp, .5);
+      glow(e.x, e.y, e.r * 1.42, C.levi, .18 + .04 * Math.sin(e.ph * 1.5));
+      glow(e.x, e.y, e.r * .72, '#ff789e', .12);
+      if (e.larva) {
+        const a = e.larva.a, d = e.r * (.08 + (1 - e.larva.t / e.larva.total) * .78);
+        glow(e.x + Math.cos(a)*d, e.y + Math.sin(a)*d, e.r*.2, '#ffb4ce', .38);
       }
     } else if (e.boss) {
       for (let i = 0; i < 3; i++) {
