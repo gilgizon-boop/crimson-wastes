@@ -4311,6 +4311,19 @@ function waterAt(x, y) {
   return false;
 }
 
+/* течение реки в точке (px/с к югу) или 0, если суше/мост */
+function waterFlow(x, y) {
+  if (!ZN) return 0;
+  for (const r of ZN.riv) {
+    if (x > r.x && x < r.x + r.w) {
+      let br = false;
+      for (const b of r.br) if (inRect(x, y, b)) { br = true; break; }
+      if (!br) return r.flow || 0;
+    }
+  }
+  return 0;
+}
+
 function collideWalls(p) {
   for (const o of OB) {
     if (o.ty !== 'wall' && o.ty !== 'kpp' && o.ty !== 'gun' && o.ty !== 'bag' &&
@@ -4346,7 +4359,7 @@ function genZones() {
   ZN = { road: { x: 0, y: 948, w: AR.w, h: 152 }, riv: [], ruins: [] };
   const defs = [{ x: 655, w: 158, br2: 400 }, { x: 1930, w: 188, br2: 1560 }];
   for (const d of defs) {
-    const r = { x: d.x, w: d.w, br: [] };
+    const r = { x: d.x, w: d.w, br: [], flow: 60 };
     r.br.push({ x: d.x - 26, y: 936, w: d.w + 52, h: 176 });
     r.br.push({ x: d.x - 22, y: d.br2, w: d.w + 44, h: 116 });
     ZN.riv.push(r);
@@ -4744,7 +4757,7 @@ function updFireB(dt) {
   for (const f of FB) {
     if (Math.random() < dt * 9) {
       const a = rnd(0, TAU), d = rnd(0, f.r * .9);
-      Pt(f.x + Math.cos(a) * d, f.y + Math.sin(a) * d * .8 - 6, rnd(-16, 16), -rnd(40, 110),
+      Pt(f.x + Math.cos(a) * d, f.y + Math.sin(a) * d * .8 - 6, windNow() * .35 + rnd(-16, 16), -rnd(40, 110),
         rnd(.3, .6), rnd(3, 7), Math.random() < .5 ? C.ember : '#ffcf6b', 'f', { dg: .93 });
     }
     if (Math.random() < dt * 2) smoke(f.x + rnd(-f.r, f.r), f.y - rnd(6, 22), 1, '#241610');
@@ -7463,6 +7476,11 @@ function updE(e, dt) {
   e.vy = lp(e.vy, ay / al * sp, 1 - Math.pow(.002, dt));
   e.x = cl(e.x + e.vx * dt, e.r, AR.w - e.r);
   e.y = cl(e.y + e.vy * dt, e.r, AR.h - e.r);
+  const efl = waterFlow(e.x, e.y);
+  if (efl) {
+    e.y = cl(e.y + efl * dt * .5, e.r, AR.h - e.r);
+    if (e.burn > 0) { e.burn = 0; smoke(e.x, e.y, 1, '#9fb6c4'); }
+  }
   if (!e.boss && !e.great && !e.serp) collideWalls(e);
 
   /* корпус танка: отталкивает толпу, на ходу — давит гусеницами.
@@ -7976,11 +7994,15 @@ function updMagma(dt) {
   for (let i = MG.length - 1; i >= 0; i--) {
     const p = MG[i];
     p.l -= dt;
+    if (waterFlow(p.x, p.y)) {
+      p.l -= dt * 2.5;
+      if (Math.random() < dt * 6) smoke(p.x + rnd(-p.r, p.r) * .5, p.y, 1, '#9fb6c4');
+    }
     p.ph += dt * 2.1;
     if (p.l <= 0) { MG.splice(i, 1); continue; }
     if (Math.random() < dt * 7) {
       const a = rnd(0, TAU), rr = rnd(0, p.r * .8);
-      Pt(p.x + Math.cos(a) * rr, p.y + Math.sin(a) * rr * .8, rnd(-16, 16), -rnd(30, 90),
+      Pt(p.x + Math.cos(a) * rr, p.y + Math.sin(a) * rr * .8, windNow() * .35 + rnd(-16, 16), -rnd(30, 90),
         .5, rnd(2, 5), Math.random() < .5 ? C.ember : '#ffcf6b', 'f', { dg: .93 });
     }
     p.t -= dt;
@@ -8008,7 +8030,15 @@ function drawMagma() {
     cx.beginPath();
     cx.ellipse(p.x, p.y, p.r, p.r * .82, 0, 0, TAU);
     cx.fill();
+    const cg = cx.createRadialGradient(p.x, p.y, p.r * .05, p.x, p.y, p.r * .85);
+    cg.addColorStop(0, 'rgba(255,220,120,.85)');
+    cg.addColorStop(.35, 'rgba(255,140,40,.55)');
+    cg.addColorStop(1, 'rgba(255,80,20,0)');
     cx.globalCompositeOperation = 'lighter';
+    cx.fillStyle = cg;
+    cx.beginPath();
+    cx.ellipse(p.x, p.y, p.r * .85, p.r * .7, 0, 0, TAU);
+    cx.fill();
     for (let i = 0; i < 5; i++) {
       const aa = p.ph + i * 1.256;
       const rr = p.r * (.3 + .13 * Math.sin(t * 2.6 + i * 2.13 + p.ph));
@@ -8018,12 +8048,91 @@ function drawMagma() {
         rr, rr * .78, 0, 0, TAU);
       cx.fill();
     }
+    cx.globalCompositeOperation = 'source-over';
     cx.strokeStyle = 'rgba(255,140,40,.5)';
     cx.lineWidth = 2.5;
+    for (let i = 0; i < 4; i++) {
+      const aa = p.ph * .4 + i * TAU / 4;
+      cx.beginPath();
+      cx.moveTo(p.x + Math.cos(aa) * p.r * .2, p.y + Math.sin(aa) * p.r * .16);
+      cx.lineTo(p.x + Math.cos(aa + .3) * p.r * .8, p.y + Math.sin(aa + .3) * p.r * .64);
+      cx.stroke();
+    }
     cx.beginPath();
     cx.ellipse(p.x, p.y, p.r, p.r * .82, 0, 0, TAU);
     cx.stroke();
     cx.restore();
+  }
+}
+
+/* анимированная вода: бегущие по течению блики, рябь у берегов, глубина */
+function drawWater() {
+  if (!ZN || !ZN.riv.length) return;
+  const vw = VW / cam.z, vh = VH / cam.z;
+  const t = performance.now() / 1000;
+  const y0 = cam.y - 60, y1 = cam.y + vh + 60;
+  for (const r of ZN.riv) {
+    if (r.x + r.w < cam.x - 60 || r.x > cam.x + vw + 60) continue;
+    const gy0 = Math.max(0, y0), gy1 = Math.min(AR.h, y1);
+    if (gy1 <= gy0) continue;
+    cx.save();
+    cx.beginPath();
+    cx.rect(r.x + 2, gy0, r.w - 4, gy1 - gy0);
+    cx.clip();
+    cx.globalCompositeOperation = 'lighter';
+    const gap = 130;
+    const off = (t * (r.flow || 60) * .9) % gap;
+    for (let y = gy0 - gap + off; y < gy1 + 40; y += gap) {
+      const yy = y + Math.sin(y * .013 + t * 1.4) * 10;
+      cx.fillStyle = 'rgba(83,199,255,.05)';
+      cx.beginPath();
+      cx.ellipse(r.x + r.w * .5, yy, r.w * .46, 26, 0, 0, TAU);
+      cx.fill();
+    }
+    cx.fillStyle = 'rgba(140,225,255,.05)';
+    for (let y = ((t * 22) % 54) + gy0 - 54; y < gy1; y += 54) {
+      cx.beginPath();
+      cx.ellipse(r.x + 14 + Math.sin(y * .05 + t * 2) * 4, y, 12, 3.4, 0, 0, TAU);
+      cx.ellipse(r.x + r.w - 14 + Math.sin(y * .04 + t * 1.6 + 2) * 4, y + 27, 12, 3.4, 0, 0, TAU);
+      cx.fill();
+    }
+    cx.globalCompositeOperation = 'source-over';
+    const gd = cx.createLinearGradient(r.x, 0, r.x + r.w, 0);
+    gd.addColorStop(0, 'rgba(5,14,18,.5)');
+    gd.addColorStop(.18, 'rgba(5,14,18,0)');
+    gd.addColorStop(.82, 'rgba(5,14,18,0)');
+    gd.addColorStop(1, 'rgba(5,14,18,.5)');
+    cx.fillStyle = gd;
+    cx.fillRect(r.x + 2, gy0, r.w - 4, gy1 - gy0);
+    cx.restore();
+  }
+}
+
+/* живое пламя горящих зданий: пульсирующее ядро и языки по периметру остова */
+function drawFire() {
+  if (LOC !== 3 || !FB.length) return;
+  const vw = VW / cam.z, vh = VH / cam.z;
+  const t = performance.now() / 1000;
+  for (const f of FB) {
+    if (f.x < cam.x - 200 || f.x > cam.x + vw + 200 ||
+        f.y < cam.y - 200 || f.y > cam.y + vh + 200) continue;
+    cx.globalCompositeOperation = 'lighter';
+    const pu = .8 + .2 * Math.sin(t * 7 + f.seed * 20);
+    glow(f.x, f.y - 12, f.r * 2.4 * pu, C.ember, .22);
+    glow(f.x, f.y - 18, f.r * 1.5 * pu, '#ffd166', .18);
+    if (set.q !== 'low') {
+      for (let i = 0; i < 5; i++) {
+        const a = f.seed * TAU + i * TAU / 5;
+        const fx = f.x + Math.cos(a) * f.r * .55;
+        const fy = f.y + Math.sin(a) * f.r * .45;
+        cx.save();
+        cx.translate(fx, fy);
+        cx.rotate(Math.sin(t * (5 + i) + i * 2.2) * .22);
+        flameShape(cx, 0, 0, f.r * (.55 + .12 * Math.sin(t * 6 + i * 1.7)));
+        cx.restore();
+      }
+    }
+    cx.globalCompositeOperation = 'source-over';
   }
 }
 
@@ -8327,6 +8436,18 @@ function updP(dt) {
     P.x = cl(P.x, P.r + 16, AR.w - P.r - 16);
     P.y = cl(P.y, P.r + 16, AR.h - P.r - 16);
   }
+  if (!P.inTank) {
+    const fl = waterFlow(P.x, P.y);
+    if (fl) {
+      P.y = cl(P.y + fl * dt * .55, P.r + 16, AR.h - P.r - 16);
+      if (DB.burn > 0) { DB.burn = 0; buT = 0; smoke(P.x, P.y, 2, '#9fb6c4'); }
+      if (Math.hypot(P.vx, P.vy) > 60 && Math.random() < dt * 14) {
+        Pt(P.x + rnd(-10, 10), P.y + rnd(-6, 6), rnd(-40, 40), -rnd(30, 90),
+          rnd(.3, .5), rnd(1.5, 3), Math.random() < .5 ? '#9fd8f2' : '#d9f4ff', 's');
+        if (Math.random() < .3) ring(P.x, P.y, 26, '#9fd8f2', .35);
+      }
+    }
+  }
   if (RES.drop && d2(P.x, P.y, RES.drop.x, RES.drop.y) < 44 * 44) grabDrop();
 
   const tkpp = P.inTank ? TK : P;
@@ -8441,6 +8562,11 @@ function updBullets(dt) {
     b.y += b.vy * dt;
     b.l -= dt;
     if (b.grow) b.r += b.grow * dt * 10;
+    /* струя огнемёта шипит и гаснет в воде */
+    if (b.t === 'flame' && waterFlow(b.x, b.y)) {
+      b.l = 0;
+      if (Math.random() < .3) smoke(b.x, b.y, 1, '#9fb6c4');
+    }
     /* «Шершень»: роевое жало само доводит курс до ближайшей цели */
     if (b.hom) {
       /* наведение: цель фиксируется, поворот только пока она впереди пули;
@@ -11146,10 +11272,13 @@ function drawTexts() {
 /* Атмосфера: ветер гонит по экрану пепел и тлеющие угли.
    Экранное пространство, стоит копейки, отключается в настройках и при reduce. */
 const ASH = [];
+function windNow() {
+  const T = performance.now() / 1000;
+  return -44 + Math.sin(T * .11) * 28 + Math.sin(T * .037) * 16;
+}
 function updAsh(dt) {
   const want = set.ash && !set.reduce ? QP[set.q].ash : 0;
-  const T = performance.now() / 1000;
-  const wind = -44 + Math.sin(T * .11) * 28 + Math.sin(T * .037) * 16;
+  const wind = windNow();
   while (ASH.length < want) {
     const emb = Math.random() < .16;
     ASH.push({
@@ -11248,9 +11377,11 @@ function render() {
   cx.scale(cam.z, cam.z);
   cx.translate(-cam.x, -cam.y);
   drawGround();
+  drawWater();
   drawMagma();
   drawWalls();
   drawObstacles();
+  drawFire();
   drawLabDyn();
   drawGates();
   drawTank();
