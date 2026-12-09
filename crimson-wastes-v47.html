@@ -5999,6 +5999,11 @@ function drawFin() {
   const shx = Math.sin(t * 71) * FIN.shake * 10;
   const shy = Math.cos(t * 63) * FIN.shake * 8;
   cx.save();
+  /* медленный наезд камеры — кинематографичный дрейф */
+  const zm = 1 + Math.min(t * .005, .05);
+  cx.translate(w / 2, h / 2);
+  cx.scale(zm, zm);
+  cx.translate(-w / 2, -h / 2);
   cx.translate(shx, shy);
   /* небо пустоши */
   const sky = cx.createLinearGradient(0, 0, 0, h);
@@ -6008,17 +6013,72 @@ function drawFin() {
   sky.addColorStop(1, '#1a080a');
   cx.fillStyle = sky;
   cx.fillRect(-20, -20, w + 40, h + 40);
-  /* пепел в воздухе */
-  for (let i = 0; i < 60; i++) {
-    const ex = fhash(i) * w, ey = fhash(i + 99) * h * .5;
-    const tw = .3 + .7 * Math.abs(Math.sin(t * (1 + fhash(i + 7)) + i));
-    cx.globalAlpha = tw * .5;
-    cx.fillStyle = 'rgba(255,190,160,.7)';
-    cx.fillRect(ex, ey, 2, 2);
+  /* звёзды */
+  for (let i = 0; i < 90; i++) {
+    const sx = fhash(i) * w, sy = fhash(i + 201) * h * .42;
+    const stw = .25 + .75 * Math.abs(Math.sin(t * (.4 + fhash(i + 9)) + i * 2.1));
+    const big = fhash(i + 17) > .92;
+    cx.globalAlpha = stw * .6 * (1 - sy / (h * .5) * .5);
+    cx.fillStyle = '#cfd8e6';
+    cx.fillRect(sx, sy, big ? 2 : 1, big ? 2 : 1);
   }
   cx.globalAlpha = 1;
-  /* дальний горизонт */
+  /* багровая луна */
+  const mx = w * .18, my = h * .17, mr = Math.min(w, h) * .07;
+  glow(mx, my, mr * 3.4, 'rgba(255,110,100,.5)', .5);
+  cx.fillStyle = '#e8d9c8';
+  cx.beginPath();
+  cx.arc(mx, my, mr, 0, TAU);
+  cx.fill();
+  cx.fillStyle = 'rgba(150,100,90,.4)';
+  cx.beginPath();
+  cx.arc(mx - mr * .3, my - mr * .2, mr * .22, 0, TAU);
+  cx.fill();
+  cx.beginPath();
+  cx.arc(mx + mr * .25, my + mr * .3, mr * .16, 0, TAU);
+  cx.fill();
+  cx.beginPath();
+  cx.arc(mx + mr * .1, my - mr * .45, mr * .11, 0, TAU);
+  cx.fill();
+  /* дымные облака, медленный дрейф */
+  for (let i = 0; i < 3; i++) {
+    const cy2 = h * (.12 + i * .11), csp = 6 + i * 4;
+    const cxo = ((fhash(i + 41) * w + t * csp) % (w + 340)) - 170;
+    cx.fillStyle = `rgba(10,6,10,${.34 - i * .05})`;
+    cx.beginPath();
+    cx.ellipse(cxo, cy2, 150 + i * 46, 12 + i * 5, 0, 0, TAU);
+    cx.ellipse(cxo + 130, cy2 + 6, 90 + i * 30, 9 + i * 4, 0, 0, TAU);
+    cx.fill();
+  }
+  /* падающий пепел */
+  for (let i = 0; i < 70; i++) {
+    const spd = 14 + fhash(i + 3) * 30;
+    const ex = (fhash(i) * w + t * (8 + i % 13)) % (w + 20) - 10;
+    const ey = (fhash(i + 99) * h * .8 + t * spd) % (h * .8);
+    const tw = .35 + .65 * Math.abs(Math.sin(t * (1 + fhash(i + 7)) + i));
+    cx.globalAlpha = tw * .45;
+    cx.fillStyle = i % 4 ? 'rgba(255,190,160,.7)' : 'rgba(200,205,215,.6)';
+    cx.fillRect(ex, ey, 2, fhash(i + 55) > .7 ? 3 : 2);
+  }
+  cx.globalAlpha = 1;
   const GY = h * .74;
+  /* мёртвый город на горизонте — дальний план с очагами огня */
+  let sx2 = -30;
+  for (let i = 0; sx2 < w + 30; i++) {
+    const tw2 = 26 + fhash(i + 301) * 54;
+    const th2 = fhash(i + 311) * 120 + 24;
+    cx.fillStyle = '#150c10';
+    cx.fillRect(sx2, GY - th2, tw2, th2);
+    if (fhash(i + 321) > .62) {
+      const ff = .4 + .6 * Math.abs(Math.sin(t * (7 + i) + i * 3));
+      cx.globalAlpha = ff * .5;
+      cx.fillStyle = 'rgba(255,120,60,.9)';
+      cx.fillRect(sx2 + tw2 * fhash(i + 331) - 2, GY - th2 * fhash(i + 341) - 2, 4, 4);
+      cx.globalAlpha = 1;
+    }
+    sx2 += tw2 + 10 + fhash(i + 351) * 36;
+  }
+  /* дальний горизонт */
   cx.fillStyle = '#0c0709';
   cx.beginPath();
   cx.moveTo(0, GY);
@@ -6106,39 +6166,74 @@ function drawFin() {
     cx.textAlign = 'center';
     cx.fillText('БУНКЕР · СЕКТОР Ж', bx, by - 14);
   }
-  /* герой выходит из двери */
-  const wt = Math.min(t, 2.6);
-  const px = dx + 10 - wt * 46, py = GY - 2;
-  const step = Math.sin(wt * 9) * (t < 2.6 ? 1 : 0);
+  /* тёплый свет из двери — конус на землю, пока бункер цел */
+  if (!dead) {
+    const dcA = (.16 + .05 * Math.sin(t * 5.5) + (t < 2.6 ? .08 : 0)) *
+      (FIN.boom ? Math.max(0, 1 - boomT * 2) : 1);
+    if (dcA > 0) {
+      cx.fillStyle = `rgba(255,205,110,${dcA})`;
+      cx.beginPath();
+      cx.moveTo(dx + 4, dy + dh - 6);
+      cx.lineTo(dx + dw - 4, dy + dh - 6);
+      cx.lineTo(dx + dw + 64, GY + 14);
+      cx.lineTo(dx - 64, GY + 14);
+      cx.closePath();
+      cx.fill();
+    }
+  }
+  /* герой выходит из двери и после взрыва уходит в пустошь */
+  const wt = Math.min(t, 2.6) * 46 + Math.max(0, t - 2.6) * 15;
+  const px = dx + 10 - wt, py = GY - 2;
+  const wph = t < 2.6 ? t * 9 : 23.4 + (t - 2.6) * 4.6;
+  const step = Math.sin(wph);
   cx.fillStyle = 'rgba(0,0,0,.45)';
   cx.beginPath();
-  cx.ellipse(px, py + 3, 13, 4.5, 0, 0, TAU);
+  cx.ellipse(px, py + 3, 14, 5, 0, 0, TAU);
   cx.fill();
-  cx.fillStyle = '#12100f';
-  cx.strokeStyle = 'rgba(255,120,90,.4)';
-  cx.lineWidth = 1.5;
+  /* ноги — шаг */
+  cx.strokeStyle = '#14110f';
+  cx.lineWidth = 4;
   cx.beginPath();
-  cx.moveTo(px - 7, py);
-  cx.lineTo(px - 5 + step * 2, py - 10);
-  cx.lineTo(px - 3, py - 15);
-  cx.lineTo(px + 5, py - 15);
-  cx.lineTo(px + 6 + step * 2, py - 9);
-  cx.lineTo(px + 8, py);
-  cx.lineTo(px + 2, py - 4);
-  cx.lineTo(px - 3, py - 6);
+  cx.moveTo(px, py - 14);
+  cx.lineTo(px - 4 + step * 5, py - 7);
+  cx.lineTo(px - 5 + step * 8, py);
+  cx.moveTo(px, py - 14);
+  cx.lineTo(px + 3 - step * 5, py - 7);
+  cx.lineTo(px + 4 - step * 8, py);
+  cx.stroke();
+  /* торс с экзопластиной и ранцем */
+  cx.fillStyle = '#14110f';
+  cx.beginPath();
+  cx.moveTo(px - 6, py - 14);
+  cx.lineTo(px - 5, py - 24);
+  cx.lineTo(px + 6, py - 24);
+  cx.lineTo(px + 7, py - 14);
   cx.closePath();
   cx.fill();
-  cx.stroke();
-  cx.fillStyle = '#12100f';
+  cx.fillStyle = '#1d1917';
+  cx.fillRect(px - 9, py - 23, 5, 9);
+  /* винтовка за спиной */
+  cx.strokeStyle = '#0a0908';
+  cx.lineWidth = 2.5;
   cx.beginPath();
-  cx.arc(px + 1, py - 20, 5.4, 0, TAU);
+  cx.moveTo(px - 10, py - 8);
+  cx.lineTo(px + 9, py - 26);
+  cx.stroke();
+  /* шлем с визором */
+  cx.fillStyle = '#14110f';
+  cx.beginPath();
+  cx.arc(px + 1, py - 28, 5.6, 0, TAU);
   cx.fill();
-  cx.strokeStyle = '#0c0b0a';
-  cx.lineWidth = 3;
-  cx.beginPath();
-  cx.moveTo(px - 4, py - 16);
-  cx.lineTo(px - 12 + step * 2, py - 4);
-  cx.stroke();
+  cx.fillStyle = FIN.boom ? 'rgba(255,150,80,.9)' : 'rgba(120,220,255,.9)';
+  cx.fillRect(px + 2, py - 30, 4, 2);
+  /* тёплый контур от пожара после взрыва */
+  if (FIN.boom) {
+    cx.strokeStyle = `rgba(255,140,70,${.4 * Math.max(0, 1 - boomT / 6)})`;
+    cx.lineWidth = 1.5;
+    cx.beginPath();
+    cx.arc(px + 1, py - 20, 14, -1.2, 1.2);
+    cx.stroke();
+  }
   /* ВЗРЫВ БУНКЕРА */
   if (FIN.boom) {
     const bt = boomT;
@@ -6196,8 +6291,83 @@ function drawFin() {
       cx.ellipse(bx, GY + 4, bw * .8, 16, 0, 0, TAU);
       cx.fill();
     }
+    /* грибовидное облако */
+    if (bt > .25) {
+      const rise = Math.min((bt - .25) * 120, 300);
+      const capR = 60 + Math.min(bt * 46, 150);
+      const cyy = dy + 10 - rise;
+      cx.fillStyle = `rgba(30,24,22,${Math.max(0, .75 - bt * .07)})`;
+      cx.beginPath();
+      cx.ellipse(bx - 8, dy - rise * .45, 34 + bt * 8, rise * .55 + 20, 0, 0, TAU);
+      cx.fill();
+      cx.beginPath();
+      cx.ellipse(bx, cyy, capR, capR * .48, 0, 0, TAU);
+      cx.fill();
+      const hot = Math.max(0, 1 - bt / 2.4);
+      if (hot > 0) {
+        cx.fillStyle = `rgba(255,150,60,${hot * .5})`;
+        cx.beginPath();
+        cx.ellipse(bx, cyy + 6, capR * .55, capR * .3, 0, 0, TAU);
+        cx.fill();
+      }
+    }
+    /* вторые подрывы — детонация боеприпаса */
+    for (let i = 0; i < 3; i++) {
+      const st2 = bt - (.9 + i * .65);
+      if (st2 > 0 && st2 < .5) {
+        const fx2 = bx - bw / 2 + fhash(i + 61) * bw, fy2 = GY - fhash(i + 71) * bh;
+        const fa2 = (1 - st2 / .5) * .8;
+        const fr3 = 20 + st2 * 130;
+        const fg2 = cx.createRadialGradient(fx2, fy2, 2, fx2, fy2, fr3);
+        fg2.addColorStop(0, `rgba(255,235,190,${fa2})`);
+        fg2.addColorStop(1, 'rgba(255,120,40,0)');
+        cx.fillStyle = fg2;
+        cx.beginPath();
+        cx.arc(fx2, fy2, fr3, 0, TAU);
+        cx.fill();
+      }
+    }
+    /* очаги огня у кратера */
+    for (let i = 0; i < 6; i++) {
+      const fa3 = Math.max(0, .55 - Math.max(0, bt - 1) * .06) *
+        (.5 + .5 * Math.abs(Math.sin(t * 11 + i * 2.4)));
+      if (fa3 <= 0) continue;
+      glow(bx - 130 + i * 52 + Math.sin(i * 5) * 18, GY - 2,
+        26 + fhash(i + 81) * 18, '#ff8c3a', fa3);
+    }
+    /* угли над кратером */
+    for (let i = 0; i < 16; i++) {
+      const et = (bt * (30 + fhash(i + 91) * 40) + fhash(i + 101) * 400) % 300;
+      const ea = Math.max(0, .5 - et / 300);
+      if (ea <= 0) continue;
+      cx.fillStyle = `rgba(255,${150 + Math.floor(fhash(i) * 70)},60,${ea})`;
+      cx.fillRect(bx - 90 + fhash(i + 111) * 180 + Math.sin(bt * 3 + i) * 12, GY - et, 2.5, 2.5);
+    }
   }
   cx.restore();
+  /* виньетка */
+  const vg = cx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .42,
+    w / 2, h / 2, Math.max(w, h) * .74);
+  vg.addColorStop(0, 'rgba(0,0,0,0)');
+  vg.addColorStop(1, 'rgba(0,0,0,.55)');
+  cx.fillStyle = vg;
+  cx.fillRect(0, 0, w, h);
+  /* титул финала */
+  if (t > 7.4) {
+    const ta = cl((t - 7.4) / 1.4, 0, 1) * (t > 11.2 ? cl((12.2 - t) / 1, 0, 1) : 1);
+    const ty = h * .38 + (1 - ta) * 14;
+    cx.globalAlpha = ta;
+    cx.fillStyle = '#efe6d8';
+    cx.font = '600 44px Oswald, sans-serif';
+    cx.textAlign = 'center';
+    cx.fillText('К А Р А Н Т И Н   С Н Я Т', w / 2, ty);
+    cx.fillStyle = '#c1121f';
+    cx.fillRect(w / 2 - 130, ty + 16, 260, 3);
+    cx.fillStyle = 'rgba(210,200,190,.75)';
+    cx.font = '500 15px Oswald, sans-serif';
+    cx.fillText('КРИМСОН-7 · СЕКТОР Ж · ЭВАКУАЦИЯ ЗАВЕРШЕНА', w / 2, ty + 42);
+    cx.globalAlpha = 1;
+  }
   /* кинематографичные полосы */
   const bar = cl(t / .8, 0, 1) * 46;
   cx.fillStyle = '#020203';
