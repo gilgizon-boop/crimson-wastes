@@ -3009,8 +3009,10 @@ function resurrect() {
   P.inTank = false;
   P.inf = false; P.inT = 0; iT = 0;
   DB.poi = DB.stun = DB.imm = DB.shk = DB.alien = DB.burn = DB.burnDps = DB.gshk = DB.web = 0;
-  /* воскрешение из паузы — снять оверлей и продолжить бой */
-  if (state === 'paused') { $('pause').classList.remove('on'); state = 'playing'; }
+  /* воскрешение из паузы или оверлея (перк/мутация/оружие) — свернуть окно и продолжить бой */
+  drafts = 0;
+  ['draft', 'pick', 'mut'].forEach(id => { const el = $(id); if (el) el.classList.remove('on'); });
+  if (state !== 'playing' && state !== 'brief') { $('pause').classList.remove('on'); state = 'playing'; }
   /* оружие осталось на месте гибели — с собой только голый пистолет */
   P.slots = P.slots.map((s, i) => i === 0 ? { id: 'pistol', am: Infinity } : null);
   P.sl = 0; P.spin = 0; P.jam = 0; P.hot = 0;
@@ -12560,7 +12562,12 @@ function openDraft(core) {
 
 function closeDraft() {
   $('draft').classList.remove('on');
-  if (P.dead) { drafts = 0; gameOver(); return; }
+  if (P.dead) {
+    if (RES.left > 0) { resurrect(); return; }
+    drafts = 0;
+    gameOver();
+    return;
+  }
   if (drafts > 0) setTimeout(() => openDraft(false), 120);
   else state = 'playing';
 }
@@ -13305,7 +13312,10 @@ function frame(now) {
       /* если остались воскрешения — герой появляется в начале карты,
          оружие остаётся лежать на месте гибели. Работает и из паузы:
          сворачивание окна не должно съедать заработанное воскрешение */
-      if (RES.left > 0 && (state === 'playing' || state === 'paused')) resurrect();
+      /* воскрешаем при любом состоянии вне меню/экрана смерти — герой может погибнуть
+         в том же тике, когда открылся оверлей (перк, мутация, оружие), и узкое условие
+         по state съедало заработанное воскрешение */
+      if (RES.left > 0) resurrect();
       else gameOver();
     }
   }
