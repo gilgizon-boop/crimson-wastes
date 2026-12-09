@@ -1775,7 +1775,7 @@ const TK = {
    3 — внутренность базы (волны 26–30),
    4 — лаборатория «КРИМСОН-ЗЕТ» (финал: реактор, трубы, побег) */
 let LOC = 1;
-const LOCN = { 1: 'ПРИГОРОД КРИМСОН-7', 2: 'ВОРОТА ВОЕННОЙ БАЗЫ', 3: 'ВНУТРЕННОСТЬ ВОЕННОЙ БАЗЫ', 4: 'ЛАБОРАТОРИЯ «КРИМСОН-ЗЕТ»' };
+const LOCN = { 1: 'ПРИГОРОД КРИМСОН-7', 2: 'ВОРОТА ВОЕННОЙ БАЗЫ', 3: 'ВНУТРЕННОСТЬ ВОЕННОЙ БАЗЫ', 4: 'ЛАБОРАТОРИЯ «КРИМСОН-ЗЕТ»', 5: 'БУНКЕР УЧЁНОГО' };
 const BASE = {
   wx: 2570,          /* линия стены */
   gateY0: 985, gateY1: 1125, /* проезд ворот */
@@ -3275,6 +3275,7 @@ function dmgE(e, dm, dir, kb, crit, si) {
   if (st.ex > 0 && e.hp < e.mhp * .35) dm *= 1 + st.ex;
   e.hp -= dm;
   e.fl = .12;
+  e.aggroT = 5;
   if (!e.hv || kb > 200) {
     const k = kb * (e.hv ? .25 : 1) / ((e.boss || e.el) ? .12 : 1);
     e.vx += Math.cos(dir) * k;
@@ -4078,9 +4079,10 @@ function drawGun(o) {
   if (Math.random() < .015) smoke(o.x + 42, o.y - 18, 1, '#3a342c');
 }
 
-/* ── МОДАЛЬНЫЙ БРИФ ВАЛИДА перед переносом на уровень с танком.
+/* ── МОДАЛЬНЫЙ БРИФ ВАЛИДА перед переносом на оборону бункера.
    Игра заморожена (state 'brief'), кнопка «Принято» → startMove(16) ── */
 const VBRIEF = { done: false, on: false, cb: null };
+const BBRIEF = { done: false };
 const GBRIEF = { done: false };
 
 /* универсальное модальное окно брифа — заголовок, текст и продолжение
@@ -4098,14 +4100,27 @@ function showBriefModal(title, paras, cb) {
 }
 
 function showValidBrief() {
-  showBriefModal('Брифинг перед прорывом', [
+  showBriefModal('Брифинг перед обороной бункера', [
     'Дорога на запад чиста — пятнадцать волн ты держал шоссе. Отличная работа, стрелок.',
-    'Теперь главное: у ворот базы собралось целое скопище тварей. Инженеры восстановили <b>5 пушек периметра</b> — они бьют через всю карту.',
-    'У КПП брошен танк «Кобра»: <b>150 фугасов</b>, три автопулемёта и <b>ракетный ускоритель</b> для рывка. На 16-й волне из ворот выйдут <b>ДВА ЛЕВИАФАНА</b> — без машины не выстоять.',
-    'Доберись до танка, садись и пробивайся к воротам огнём. Удачи!'
+    'В юго-восточном квартале в бункере заперт <b>учёный</b> — только он умеет остановить вирус. Бункер выдержит удары: у него <b>3000 ХП</b>, а на крыше дежурят <b>два пулемёта</b>.',
+    'Рядом с бункером — <b>главный вход в лабораторию</b>: оттуда твари лезут непрерывно и в большем числе. Твоя задача — <b>отвлекать волны на себя десять волн подряд</b>.',
+    'Стреляй по тварям — раненые бросаются к тебе и забывают про бункер. Держи башни живыми, стрелок!'
   ], () => {
     VBRIEF.done = true;
     startWave(16);
+  });
+}
+
+/* ── бриф после обороны бункера (10 волн удержаны) — путь к воротам базы ── */
+function showBunkerBrief() {
+  showBriefModal('Бункер удержан — учёный спасён', [
+    'Десять волн ты оттягивал орду на себя, и бункер выстоял. Учёный выйдет только у ворот базы — проводи его.',
+    'У ворот базы собралось целое скопище тварей. Инженеры восстановили <b>5 пушек периметра</b> — они бьют через всю карту.',
+    'У КПП брошен танк «Кобра»: <b>150 фугасов</b>, три автопулемёта и <b>ракетный ускоритель</b> для рывка. На 26-й волне из ворот выйдут <b>ДВА ЛЕВИАФАНА</b> — без машины не выстоять.',
+    'Доберись до танка, садись и пробивайся к воротам огнём. Удачи!'
+  ], () => {
+    BBRIEF.done = true;
+    startWave(26);
   });
 }
 
@@ -4113,13 +4128,13 @@ function showValidBrief() {
    нужно освободить саму базу (внутренний двор, горящие корпуса) */
 function showGateBrief() {
   showBriefModal('Вход в базу очищен', [
-    'Ворота пали — вход в военную базу очищен! Двадцать пять волн позади, и все они были только прологом.',
+    'Ворота пали — вход в военную базу очищен! Тридцать пять волн позади, и все они были только прологом.',
     'Внутри — главный двор базы: ангары, казармы и командный узел. Штамм добрался и сюда: двор полыхает, и из огня выползает то, что ещё утром было гарнизоном.',
     'Теперь освободи саму базу: зачисти внутренний двор до последней твари и найди бункер учёного. Пять волн — и двор снова наш.',
     'Осторожно: горящие здания жгут всё, что подойдёт близко, а горящие твари поджигают касанием. Держи дистанцию. Удачи, стрелок!'
   ], () => {
     GBRIEF.done = true;
-    startWave(26);
+    startWave(36);
   });
 }
 
@@ -4141,15 +4156,37 @@ function startMove(next) {
   TRANS.on = true;
   TRANS.ph = 'out';
   TRANS.t = 0;
+  TRANS.mode = 'bunker';
   TRANS.next = next;
   DB.burn = DB.poi = DB.stun = DB.web = DB.shk = DB.alien = DB.gshk = 0;
-  banner('Отступление', 'дорога ведёт к воротам военной базы', C.steel);
+  banner('Марш к бункеру', 'дорога ведёт в юго-восточный квартал', C.steel);
   /* полный бриф теперь в модальном окне с кнопкой «Принято»;
      радио-дубль — только в отладочных входах (?move), где модаль не показывалась */
   if (!VBRIEF.done) {
     commMsg('ГЕНЕРАЛ ВАЛИД · ЗАЩИЩЁННЫЙ КАНАЛ', [
-      'Дорога к базе чиста — отличная работа!',
-      'Но у ворот собралось целое скопище тварей, и там тебя ждёт сюрприз: у КПП брошенный танк «Кобра» — снаряжён и заправлен.',
+      'Шоссе чисто — отличная работа!',
+      'Учёный заперт в бункере в юго-восточном квартале. Бункер держит удары, на крыше два пулемёта — но твари уже роются у входа лаборатории рядом.',
+      'Отвлекай волны на себя — десять волн, ни одной лишней до бункера!'
+    ], 12);
+  }
+  S.int = 1;
+}
+
+/* ── переход к воротам базы (после обороны бункера, с 25-й волны) ── */
+
+function startToGates(next) {
+  if (TRANS.on) return;
+  TRANS.on = true;
+  TRANS.ph = 'out';
+  TRANS.t = 0;
+  TRANS.mode = 'gates';
+  TRANS.next = next;
+  DB.burn = DB.poi = DB.stun = DB.web = DB.shk = DB.alien = DB.gshk = 0;
+  banner('Прорыв к воротам', 'учёный с нами — дорога на восток', C.steel);
+  if (!BBRIEF.done) {
+    commMsg('ГЕНЕРАЛ ВАЛИД · ЗАЩИЩЁННЫЙ КАНАЛ', [
+      'Бункер выстоял — блестяще, стрелок!',
+      'Но у ворот базы собралось целое скопище тварей, и там тебя ждёт сюрприз: у КПП брошенный танк «Кобра» — снаряжён и заправлен.',
       'Садись и пробивайся к воротам огнём!'
     ], 12);
   }
@@ -4163,6 +4200,7 @@ function startBaseIn(next) {
   TRANS.on = true;
   TRANS.ph = 'out';
   TRANS.t = 0;
+  TRANS.mode = 'in';
   TRANS.next = next;
   DB.burn = DB.poi = DB.stun = DB.web = DB.shk = DB.alien = DB.gshk = 0;
   banner('Прорыв', 'ворота базы открыты — внутри всё горит', C.ember);
@@ -4170,7 +4208,7 @@ function startBaseIn(next) {
     commMsg('ГЕНЕРАЛ ВАЛИД · ЗАЩИЩЁННЫЙ КАНАЛ', [
       'Электричество восстановили — ворота открылись. Заходи!',
       'Внутри база разрушена и полыхает. Из огня выползают горящие твари: не давай им подойти вплотную.',
-      'Учёный ждёт в бункере. Расчисти внутренний двор!'
+      'Учёный уже с нами. Расчисти внутренний двор!'
     ], 12);
   }
   S.int = 1;
@@ -4178,6 +4216,7 @@ function startBaseIn(next) {
 
 function enterBaseIn() {
   LOC = 3;
+  BUNK.live = false;
   ZN = { road: { x: 0, y: BASE.roadY, w: BASE.wx, h: BASE.roadH }, riv: [], ruins: [] };
   dc.clearRect(0, 0, AR.w, AR.h);
   tc.clearRect(0, 0, AR.w, AR.h);
@@ -4207,6 +4246,7 @@ function enterBaseIn() {
 
 function enterBase() {
   LOC = 2;
+  BUNK.live = false;
   ZN = { road: { x: 0, y: BASE.roadY, w: BASE.wx, h: BASE.roadH }, riv: [], ruins: [] };
   dc.clearRect(0, 0, AR.w, AR.h);
   tc.clearRect(0, 0, AR.w, AR.h);
@@ -4233,8 +4273,9 @@ function updTrans(dt) {
   TRANS.t += dt;
   if (TRANS.ph === 'out' && TRANS.t >= .95) {
     if (TRANS.mode === 'lab') enterLab();
-    else if (TRANS.next >= 26) enterBaseIn();
-    else enterBase();
+    else if (TRANS.mode === 'bunker') enterBunker();
+    else if (TRANS.mode === 'gates') enterBase();
+    else enterBaseIn();
     TRANS.ph = 'in';
     TRANS.t = 0;
   } else if (TRANS.ph === 'in' && TRANS.t >= .95) {
@@ -4295,6 +4336,10 @@ function znMul(x, y) {
   if (!ZN) return 1;
   let m = 1;
   if (inRect(x, y, ZN.road)) m *= 1.14;
+  for (const l of ZN.lakes || []) {
+    const dx = (x - l.x) / l.rx, dy = (y - l.y) / l.ry;
+    if (dx * dx + dy * dy < 1) { m *= .42; break; }
+  }
   for (const r of ZN.riv) {
     if (x > r.x && x < r.x + r.w) {
       let br = false;
@@ -4307,6 +4352,10 @@ function znMul(x, y) {
 
 function waterAt(x, y) {
   if (!ZN) return false;
+  for (const l of ZN.lakes || []) {
+    const dx = (x - l.x) / l.rx, dy = (y - l.y) / l.ry;
+    if (dx * dx + dy * dy < 1) return true;
+  }
   for (const r of ZN.riv) {
     if (x > r.x && x < r.x + r.w) {
       let br = false;
@@ -4317,9 +4366,14 @@ function waterAt(x, y) {
   return false;
 }
 
-/* течение реки в точке (px/с к югу) или 0, если суше/мост */
+/* течение реки в точке (px/с к югу) или 0, если суша/мост;
+   озёра стоячие — течение почти нулевое, но вода гасит огонь и магму */
 function waterFlow(x, y) {
   if (!ZN) return 0;
+  for (const l of ZN.lakes || []) {
+    const dx = (x - l.x) / l.rx, dy = (y - l.y) / l.ry;
+    if (dx * dx + dy * dy < 1) return .55;
+  }
   for (const r of ZN.riv) {
     if (x > r.x && x < r.x + r.w) {
       let br = false;
@@ -4334,7 +4388,7 @@ function collideWalls(p) {
   for (const o of OB) {
     if (o.ty !== 'wall' && o.ty !== 'kpp' && o.ty !== 'gun' && o.ty !== 'bag' &&
         o.ty !== 'pipe' && o.ty !== 'core' && o.ty !== 'door' &&
-        o.ty !== 'comp' && o.ty !== 'mach') continue;
+        o.ty !== 'comp' && o.ty !== 'mach' && o.ty !== 'bunker') continue;
     const dx = p.x - o.x, dy = p.y - o.y;
     const dd = dx * dx + dy * dy, mn = p.r + o.r;
     if (dd < mn * mn && dd > .01) {
@@ -4701,7 +4755,41 @@ function paintMap() {
     }
     for (const b of r.br) paintBridge(b);
   }
+  for (const l of ZN.lakes || []) paintLake(l);
   if (LOC === 2) paintBase();
+}
+
+/* стоячее озеро: песчаный берег, глубина к центру, статичная рябь */
+function paintLake(l) {
+  const g = tc;
+  g.fillStyle = 'rgba(150,128,86,.5)';
+  g.beginPath();
+  g.ellipse(l.x, l.y, l.rx * 1.16, l.ry * 1.2, 0, 0, TAU);
+  g.fill();
+  g.fillStyle = 'rgba(110,94,64,.45)';
+  g.beginPath();
+  g.ellipse(l.x, l.y, l.rx * 1.08, l.ry * 1.12, 0, 0, TAU);
+  g.fill();
+  const wg = g.createRadialGradient(l.x, l.y, Math.min(l.rx, l.ry) * .2, l.x, l.y, Math.max(l.rx, l.ry));
+  wg.addColorStop(0, '#0a2230');
+  wg.addColorStop(.6, '#0e2c3a');
+  wg.addColorStop(1, '#143a48');
+  g.fillStyle = wg;
+  g.beginPath();
+  g.ellipse(l.x, l.y, l.rx, l.ry, 0, 0, TAU);
+  g.fill();
+  g.strokeStyle = 'rgba(21,19,15,.55)';
+  g.lineWidth = 3;
+  g.stroke();
+  g.strokeStyle = 'rgba(83,199,255,.14)';
+  g.lineWidth = 2;
+  for (let i = 0; i < 12; i++) {
+    const a = rnd(0, TAU), rr = .62 + Math.random() * .3;
+    g.beginPath();
+    g.ellipse(l.x + Math.cos(a) * l.rx * rr, l.y + Math.sin(a) * l.ry * rr,
+      rnd(8, 20), rnd(2.5, 5), a, 0, TAU);
+    g.stroke();
+  }
 }
 
 function paintBridge(b) {
@@ -5182,6 +5270,7 @@ function paintLab() {
 function enterLab() {
   LOC = 4;
   TRANS.mode = '';
+  BUNK.live = false;
   ZN = null;
   dc.clearRect(0, 0, AR.w, AR.h);
   tc.clearRect(0, 0, AR.w, AR.h);
@@ -5779,6 +5868,11 @@ function drawObjArrow() {
     tx = ELEV3.x;
     ty = ELEV3.y;
     lbl = 'ЛИФТ';
+  } else if (LOC === 5 && BUNK.live && !BUNK.dead) {
+    tx = BUNK.x;
+    ty = BUNK.y;
+    col = C.ice;
+    lbl = 'БУНКЕР';
   } else if (LOC === 4 && LAB.ph === 'upload' && LAB.comp) {
     tx = LAB.comp.x;
     ty = LAB.comp.y;
@@ -6581,6 +6675,8 @@ function spawn(ty, x, y, o) {
     salm: !!t.salm,
     serp: !!t.serp, alien: !!t.alien,
     agile: !!t.agile, spid: !!t.spid, wb: t.wb || 0, grom: false, carry: null, amb: !!o.amb,
+    siege: o.siege != null ? !!o.siege : (LOC === 5 && Math.random() < (o.amb ? .75 : .4)),
+    aggroT: 0,
     aura: t.aura || 0, ar: t.ar || 0, cl: t.cl || 0,
     rad: t.rad || 0, rads: t.rads || 0,
     fl: 0, atk: 0, ph: rnd(0, TAU), dead: false,
@@ -6788,6 +6884,12 @@ function spawn(ty, x, y, o) {
 }
 
 function spawnPt() {
+  /* на бункерной карте почти половина волновых тварей вылазит у входа лаборатории */
+  if (LOC === 5 && Math.random() < .45) {
+    const x = cl(LABE.x + rnd(-190, 190), 70, AR.w - 70);
+    const y = cl(LABE.y + rnd(-170, 170), 70, AR.h - 70);
+    if (d2(x, y, P.x, P.y) > 420 * 420 && !waterAt(x, y)) return { x, y };
+  }
   for (let i = 0; i < 16; i++) {
     const s = LOC === 2 ? [0, 2, 3][ri(0, 2)] : ri(0, 3), m = 70;
     let x, y;
@@ -7443,6 +7545,29 @@ function updE(e, dt) {
     }
   }
 
+  /* осада бункера (локация 5): пока игрок не отвлёк уроном — твари идут к бункеру;
+     боссы и Левиафаны продолжают охоту за игроком */
+  if (e.aggroT > 0) e.aggroT -= dt;
+  if (LOC === 5 && e.siege && BUNK.live && !BUNK.dead && e.aggroT <= 0 && dd > 200 &&
+      !e.sup && !e.great && !e.boss) {
+    const bdx = BUNK.x - e.x, bdy = BUNK.y - e.y;
+    const bd = Math.hypot(bdx, bdy) || 1;
+    if (bd > e.r + 96) {
+      ax = bdx / bd;
+      ay = bdy / bd;
+    } else {
+      ax = ay = 0;
+      if (e.atk <= 0) {
+        e.atk = .9;
+        BUNK.hp -= e.dm * .8;
+        BUNK.hurtT = .35;
+        spark(BUNK.x + rnd(-44, 44), BUNK.y + rnd(-26, 30), 6, '#ffb45a');
+        shake(.05);
+        if (BUNK.hp <= 0) bunkerDestroyed();
+      }
+    }
+  }
+
   /* расталкивание */
   let sx = 0, sy = 0, ck = 0;
   near(e.x, e.y, e.r * 2.2, o => {
@@ -7660,16 +7785,23 @@ function startWave(n) {
     startMove(n);
     return;
   }
-  if (n === 26 && LOC === 2 && !TRANS.on && !SURV.on) {
+  if (n === 26 && LOC === 5 && !TRANS.on && !SURV.on) {
+    if (!BBRIEF.done) { showBunkerBrief(); return; }
+    startToGates(n);
+    return;
+  }
+  if (n === 36 && LOC === 2 && !TRANS.on && !SURV.on) {
     if (!GBRIEF.done) { showGateBrief(); return; }
     startBaseIn(n);
     return;
   }
-  if (n === 31 && LOC === 3 && !TRANS.on && !SURV.on) { startLabWalk(n); return; }
+  if (n === 41 && LOC === 3 && !TRANS.on && !SURV.on) { startLabWalk(n); return; }
+  /* эпизод двух Левиафанов: кампания — 26-я волна у ворот, выживание — 16-я на карте 2 */
+  const levW = LOC === 2 && (SURV.on ? n === 16 : n === 26);
   const pl = plan(n);
   W.n = n;
-  W.q = pl.sup ? ['superboss'] : comp(n, pl, n === 16 ? 1.65 : 1);
-  if (n === 16) W.q = ['superboss', 'superboss'].concat(W.q);
+  W.q = pl.sup ? ['superboss'] : comp(n, pl, levW ? 1.65 : 1);
+  if (levW) W.q = ['superboss', 'superboss'].concat(W.q);
   W.tot = W.q.length;
   W.kl = 0;
   W.ph = 'spawn';
@@ -7682,16 +7814,16 @@ function startWave(n) {
     first('gt', 'Квадратные шлюзы: расстреляй, чтобы засыпать', C.lab);
   }
   banner('Волна ' + n,
-    n === 16 ? 'ДВА ЛЕВИАФАНА ВЫХОДЯТ ИЗ ВОРОТ' :
+    levW ? 'ДВА ЛЕВИАФАНА ВЫХОДЯТ ИЗ ВОРОТ' :
     pl.sup ? 'ЛЕВИАФАН ПРОБУЖДАЕТСЯ' :
     pl.great ? 'ВЕЛИКИЙ ЗМЕЙ ВЫПОЛЗАЕТ' :
     pl.boss ? 'босс на арене' :
     pl.el.length ? 'элита и шлюзы' : 'толпа ×' + DIF[set.diff].cnt,
-    n === 16 ? C.levi :
+    levW ? C.levi :
     pl.sup ? C.levi : pl.great ? C.gser : pl.boss ? C.mag : pl.el.length ? C.iron : C.hot);
   $('wNum').textContent = n;
-  if (n === 16 && (!SURV.on || SURV.map === 2)) tankStart();
-  if (n === 16 && LOC === 2) {
+  if (LOC === 2 && (SURV.on ? n === 16 : n === 26)) tankStart();
+  if (LOC === 2 && (SURV.on ? n === 16 : n === 26)) {
     /* инженеры восстановили 5 пушек по периметру базы */
     pgDeploy(2);
     banner('ИНЖЕНЕРЫ РАБОТАЮТ', '5 пушек периметра восстановлены — бьют через всю карту', C.iron);
@@ -7713,7 +7845,7 @@ function waveLogic(dt) {
         const t = W.q.shift();
         let p;
         if (t === 'superboss') {
-          p = W.n === 16 && LOC === 2
+          p = LOC === 2 && (SURV.on ? W.n === 16 : W.n === 26)
             ? { x: 2450, y: MK.filter(m => m.ty === 'superboss').length ? 1370 : 820 }
             : { x: AR.w / 2, y: 200 };
         }
@@ -8138,7 +8270,7 @@ function drawMagma() {
 
 /* анимированная вода: бегущие по течению блики, рябь у берегов, глубина */
 function drawWater() {
-  if (!ZN || !ZN.riv.length) return;
+  if (!ZN || (!ZN.riv.length && !(ZN.lakes && ZN.lakes.length))) return;
   const vw = VW / cam.z, vh = VH / cam.z;
   const t = performance.now() / 1000;
   const y0 = cam.y - 60, y1 = cam.y + vh + 60;
@@ -8175,6 +8307,33 @@ function drawWater() {
     gd.addColorStop(1, 'rgba(5,14,18,.5)');
     cx.fillStyle = gd;
     cx.fillRect(r.x + 2, gy0, r.w - 4, gy1 - gy0);
+    cx.restore();
+  }
+  /* стоячие озёра: медленная рябь без течения */
+  for (const l of ZN.lakes || []) {
+    if (l.x + l.rx < cam.x - 60 || l.x - l.rx > cam.x + vw + 60 ||
+        l.y + l.ry < cam.y - 60 || l.y - l.ry > cam.y + vh + 60) continue;
+    cx.save();
+    cx.beginPath();
+    cx.ellipse(l.x, l.y, l.rx - 2, l.ry - 2, 0, 0, TAU);
+    cx.clip();
+    cx.globalCompositeOperation = 'lighter';
+    cx.fillStyle = 'rgba(83,199,255,.045)';
+    for (let i = 0; i < 5; i++) {
+      const ph = t * .5 + i * 1.7;
+      cx.beginPath();
+      cx.ellipse(l.x + Math.sin(ph) * l.rx * .3, l.y + Math.cos(ph * .8) * l.ry * .3,
+        l.rx * .4, l.ry * .22, ph, 0, TAU);
+      cx.fill();
+    }
+    cx.fillStyle = 'rgba(140,225,255,.06)';
+    for (let i = 0; i < 7; i++) {
+      const ph = t * .9 + i * 2.3;
+      cx.beginPath();
+      cx.ellipse(l.x + Math.sin(ph * 1.3 + i) * l.rx * .6, l.y + Math.cos(ph + i) * l.ry * .55,
+        14, 3.5, ph, 0, TAU);
+      cx.fill();
+    }
     cx.restore();
   }
 }
@@ -8368,6 +8527,311 @@ function drawTankHUD() {
 /* ══════════════════════════════════════════════════════════════
    23. ОБНОВЛЕНИЕ ИГРОКА
    ══════════════════════════════════════════════════════════════ */
+/* ═══════════════════════════════════════════════════════════════
+   22в. ЛОКАЦИЯ 5: БУНКЕР УЧЁНОГО — оборона 10 волн
+   ═══════════════════════════════════════════════════════════════ */
+const BUNK = { live: false, x: 2480, y: 1750, r: 66, hp: 3000, mhp: 3000, dead: false, mg: [], hurtT: 0 };
+const LABE = { x: 2050, y: 1700 };
+let labTrT = 0;
+
+function enterBunker() {
+  LOC = 5;
+  TRANS.mode = '';
+  ZN = {
+    road: { x: 0, y: 948, w: AR.w, h: 152 }, riv: [], ruins: [],
+    lakes: [
+      { x: 520, y: 400, rx: 215, ry: 125 },
+      { x: 960, y: 1660, rx: 255, ry: 145 },
+      { x: 1780, y: 360, rx: 185, ry: 115 },
+      { x: 1500, y: 1230, rx: 165, ry: 105 }
+    ]
+  };
+  dc.clearRect(0, 0, AR.w, AR.h);
+  tc.clearRect(0, 0, AR.w, AR.h);
+  P.x = 300;
+  P.y = ZN.road.y + ZN.road.h / 2;
+  P.vx = P.vy = 0;
+  P.dt = 0;
+  P.spawn = { x: P.x, y: P.y };
+  TK.live = false;
+  TK.dead = false;
+  E = []; B = []; EB = []; PT = []; OR = []; PU = []; LT = []; TX = [];
+  MK = []; GH = []; DR = []; TU = []; BM = []; AC = []; CQ = []; GT = []; MG = [];
+  SP = []; GSL = []; FB = [];
+  linDrop = new Set();
+  DB.poi = DB.stun = DB.imm = DB.shk = DB.alien = DB.burn = DB.burnDps = DB.gshk = DB.web = 0;
+  BUNK.x = 2480; BUNK.y = 1750;
+  BUNK.live = true;
+  BUNK.dead = false;
+  BUNK.hp = BUNK.mhp = 3000;
+  BUNK.hurtT = 0;
+  BUNK.mg = [
+    { x: BUNK.x - 34, y: BUNK.y - 20, ang: Math.PI * 1.25, cd: 0, rec: 0, scan: 0, tg: null },
+    { x: BUNK.x + 34, y: BUNK.y - 20, ang: Math.PI * 1.75, cd: 0, rec: 0, scan: 0, tg: null }
+  ];
+  LABE.x = 2050; LABE.y = 1700;
+  labTrT = 6;
+  OB.length = 0;
+  OB.push({ ty: 'bunker', x: BUNK.x, y: BUNK.y, r: 66, rot: 0, seed: Math.random(), sw: 0 });
+  genBunkerObstacles();
+  paintMap();
+  genClusters();
+  cam.x = P.x - VW / cam.z / 2;
+  cam.y = P.y - VH / cam.z / 2;
+  startWave(TRANS.next);
+  banner('Локация 5 · ' + LOCN[5], 'волна ' + TRANS.next + ' · держи 10 волн', C.ice);
+  commMsg('Д-Р ЛЕБЕДЕВ · УЧЁНЫЙ · ПРОШИВКА', [
+    'Стрелок, я в бункере! Главный вход лаборатории — в квартале от меня, оттуда они и лезут, и их больше всего.',
+    'У бункера 3000 ХП и два пулемёта на крыше, но без тебя их не сдержать. Бей по тварям — раненые пойдут за тобой.',
+    'Десять волн — и уходим к воротам базы. Держись!'
+  ], 14);
+  drop(BUNK.x - 220, BUNK.y - 140, 'ammo');
+  drop(BUNK.x - 320, BUNK.y - 40, 'health');
+  S.int = 1;
+}
+
+/* препятствия бункерной карты: деревья и камни; пятна у бункера,
+   входа лаборатории и на дороге свободны; озёра учитываются через waterAt */
+function genBunkerObstacles() {
+  let g = 0;
+  while (OB.length < 46 && g++ < 900) {
+    const x = rnd(130, AR.w - 130), y = rnd(130, AR.h - 130);
+    if (d2(x, y, AR.w / 2, AR.h / 2) < 310 * 310) continue;
+    if (inRect(x, y, ZN.road, 26) || waterAt(x, y)) continue;
+    if (d2(x, y, BUNK.x, BUNK.y) < 250 * 250) continue;
+    if (d2(x, y, LABE.x, LABE.y) < 180 * 180) continue;
+    const ty = Math.random() < .5 ? 'tree' : 'rock';
+    const r = ty === 'tree' ? rnd(22, 32) : rnd(27, 43);
+    let ok = true;
+    for (const o of OB) {
+      if (d2(x, y, o.x, o.y) < (r + o.r + 26) * (r + o.r + 26)) { ok = false; break; }
+    }
+    if (ok) OB.push({ ty, x, y, r, rot: rnd(0, TAU), seed: Math.random(), sw: rnd(0, TAU) });
+  }
+}
+
+function updBunker(dt) {
+  if (LOC !== 5 || !BUNK.live || BUNK.dead) return;
+  BUNK.hurtT = Math.max(0, BUNK.hurtT - dt);
+  /* два пулемёта на крыше: цель — ближайшая к бункеру тварь,
+     приоритет тем, кто осаждает бункер (пока игрок их не отвлёк) */
+  for (const m of BUNK.mg) {
+    m.rec = Math.max(0, m.rec - dt * 6);
+    m.cd -= dt;
+    m.scan -= dt;
+    if (m.scan <= 0) {
+      m.scan = .24;
+      m.tg = null;
+      let bd = 560 * 560;
+      for (const e of E) {
+        if (e.dead) continue;
+        let dd = d2(e.x, e.y, BUNK.x, BUNK.y);
+        if (dd >= bd) continue;
+        if (e.siege && !(e.aggroT > 0)) dd *= .3;
+        if (dd >= bd) continue;
+        bd = dd;
+        m.tg = e;
+      }
+    }
+    if (m.tg && m.tg.dead) m.tg = null;
+    if (!m.tg) continue;
+    const px = m.tg.x + m.tg.vx * .14, py = m.tg.y + m.tg.vy * .14;
+    const ta = Math.atan2(py - m.y, px - m.x);
+    const df = adf(ta, m.ang);
+    m.ang += df * Math.min(1, dt * 8);
+    if (m.cd <= 0 && Math.abs(df) < .34) {
+      m.cd = .34;
+      m.rec = 1;
+      const bx = m.x + Math.cos(m.ang) * 30, by = m.y + Math.sin(m.ang) * 30;
+      B.push({
+        x: bx, y: by, px: bx, py: by,
+        vx: Math.cos(m.ang) * 900, vy: Math.sin(m.ang) * 900,
+        dm: 13, r: 4, l: 1.1, c: '#ffd166', t: 'b', pi: 0, bn: 0, kb: 60,
+        hit: null, boom: null, burst: null, frag: 0, grow: 0, ally: 1
+      });
+      light(bx, by, 90, '#ffd166', .07);
+      spark(bx, by, 2, '#ffd166', m.ang);
+      if (S.can('bmgs', 90)) S.tshot();
+    }
+  }
+  /* непрерывный подток из входа лаборатории — оттуда тварей больше всего */
+  if (W.ph === 'spawn' && !P.dead) {
+    labTrT -= dt;
+    if (labTrT <= 0) {
+      labTrT = rnd(3.4, 4.8);
+      if (E.length < cap()) {
+        const n = ri(1, 2);
+        for (let i = 0; i < n; i++) {
+          const e = spawn(pk(['crawler', 'runner', 'crawler', 'spitter', 'zombie', 'brute']),
+            LABE.x + rnd(-50, 50), LABE.y + rnd(-50, 50), { amb: true, siege: 1, noG: true });
+          if (e) {
+            ring(e.x, e.y, 54, '#8a6a3c', .3);
+            for (let j = 0; j < 6; j++)
+              Pt(e.x, e.y, rnd(-60, 60), rnd(-90, -30), .5, rnd(2, 5), '#5a4630', 'g');
+          }
+        }
+        S.spwn();
+      }
+    }
+  }
+}
+
+function bunkerDestroyed() {
+  if (BUNK.dead) return;
+  BUNK.dead = true;
+  BUNK.hp = 0;
+  burst(BUNK.x, BUNK.y, 44, rnd(0, TAU), 2.2, '#ffb45a');
+  ring(BUNK.x, BUNK.y, 260, C.ember, .9);
+  for (let i = 0; i < 16; i++) smoke(BUNK.x + rnd(-70, 70), BUNK.y + rnd(-70, 70), 2, '#2b2620');
+  light(BUNK.x, BUNK.y, 340, '#ff9500', .5);
+  shake(.9);
+  S.boss();
+  FAILTXT = 'Бункер уничтожен. Учёный не спасён.';
+  gameOver();
+}
+
+/* бункер, учёный, пулемёты на крыше, вход лаборатории */
+function drawBunker() {
+  if (LOC !== 5 || !BUNK.live) return;
+  const t = performance.now() / 1000;
+  /* главный вход в лабораторию: бронированный люк с сигнальным контуром */
+  const lg = .5 + .5 * Math.sin(t * 2.4);
+  cx.save();
+  cx.translate(LABE.x, LABE.y);
+  cx.fillStyle = 'rgba(0,0,0,.4)';
+  cx.beginPath();
+  cx.ellipse(4, 6, 66, 44, 0, 0, TAU);
+  cx.fill();
+  cx.fillStyle = '#2c3138';
+  cx.beginPath();
+  cx.ellipse(0, 0, 62, 40, 0, 0, TAU);
+  cx.fill();
+  cx.strokeStyle = '#12161b';
+  cx.lineWidth = 4;
+  cx.stroke();
+  cx.fillStyle = '#1b2026';
+  cx.beginPath();
+  cx.ellipse(0, 0, 46, 28, 0, 0, TAU);
+  cx.fill();
+  cx.strokeStyle = `rgba(127,227,255,${.3 + lg * .4})`;
+  cx.lineWidth = 3;
+  cx.beginPath();
+  cx.ellipse(0, 0, 54, 34, 0, 0, TAU);
+  cx.stroke();
+  cx.fillStyle = `rgba(127,227,255,${.5 + lg * .5})`;
+  cx.fillRect(-3, -38, 6, 9);
+  cx.restore();
+  glow(LABE.x, LABE.y, 90, C.ice, .1 + lg * .1);
+  /* бункер */
+  const hurt = BUNK.hurtT > 0;
+  cx.fillStyle = 'rgba(0,0,0,.38)';
+  cx.beginPath();
+  cx.ellipse(BUNK.x + 6, BUNK.y + 10, BUNK.r * 1.08, BUNK.r * .58, 0, 0, TAU);
+  cx.fill();
+  if (BUNK.dead) {
+    cx.save();
+    cx.translate(BUNK.x, BUNK.y);
+    cx.fillStyle = '#1c1815';
+    cx.beginPath();
+    for (let i = 0; i <= 8; i++) {
+      const a = i / 8 * TAU + TAU / 16;
+      const rr = BUNK.r * (.72 + ((i * 11) % 5) * .05);
+      i ? cx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : cx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+    }
+    cx.closePath();
+    cx.fill();
+    cx.strokeStyle = '#0d0b09';
+    cx.lineWidth = 4;
+    cx.stroke();
+    cx.restore();
+    if (Math.random() < .2) smoke(BUNK.x + rnd(-40, 40), BUNK.y - 14, 1, '#2b2620');
+    return;
+  }
+  cx.save();
+  cx.translate(BUNK.x, BUNK.y);
+  cx.beginPath();
+  for (let i = 0; i <= 8; i++) {
+    const a = i / 8 * TAU + TAU / 16;
+    const rr = BUNK.r * (.96 + ((i * 7) % 5) * .018);
+    i ? cx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : cx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+  }
+  cx.closePath();
+  const bg = cx.createLinearGradient(0, -BUNK.r, 0, BUNK.r);
+  bg.addColorStop(0, hurt ? '#9a8d7c' : '#6f6a5e');
+  bg.addColorStop(.55, hurt ? '#6b6355' : '#4c483f');
+  bg.addColorStop(1, '#2b2924');
+  cx.fillStyle = bg;
+  cx.fill();
+  cx.strokeStyle = '#15130f';
+  cx.lineWidth = 4;
+  cx.stroke();
+  cx.fillStyle = '#57534a';
+  cx.beginPath();
+  cx.ellipse(0, -8, BUNK.r * .68, BUNK.r * .5, 0, 0, TAU);
+  cx.fill();
+  cx.strokeStyle = 'rgba(21,19,15,.7)';
+  cx.lineWidth = 2;
+  cx.stroke();
+  cx.fillStyle = '#3a372f';
+  cx.fillRect(-16, -36, 20, 14);
+  cx.fillRect(10, -28, 12, 10);
+  const dl = .5 + .5 * Math.sin(t * 3.1);
+  cx.fillStyle = '#22201b';
+  cx.fillRect(-16, BUNK.r * .52, 32, 16);
+  cx.fillStyle = `rgba(127,227,255,${.4 + dl * .5})`;
+  cx.fillRect(-12, BUNK.r * .52 + 4, 24, 4);
+  cx.restore();
+  glow(BUNK.x, BUNK.y + BUNK.r * .55, 60, C.ice, .12 + dl * .08);
+  /* учёный у двери — фигура в халате */
+  const bob = Math.sin(t * 1.6) * 1.5;
+  cx.save();
+  cx.translate(BUNK.x + 32, BUNK.y + BUNK.r * .8 + bob);
+  cx.fillStyle = '#d8d4c8';
+  cx.beginPath();
+  cx.ellipse(0, 2, 7, 10, 0, 0, TAU);
+  cx.fill();
+  cx.fillStyle = '#c9a05a';
+  cx.beginPath();
+  cx.arc(0, -9, 4.5, 0, TAU);
+  cx.fill();
+  cx.restore();
+  /* пулемёты на крыше */
+  for (const m of BUNK.mg) {
+    cx.save();
+    cx.translate(m.x, m.y - 6);
+    cx.fillStyle = '#2a2e33';
+    cx.beginPath();
+    cx.arc(0, 0, 11, 0, TAU);
+    cx.fill();
+    cx.strokeStyle = '#101418';
+    cx.lineWidth = 2;
+    cx.stroke();
+    cx.rotate(m.ang);
+    cx.fillStyle = '#454b52';
+    cx.fillRect(4, -2.5, 26, 5);
+    cx.fillStyle = '#6b727a';
+    cx.fillRect(0, -4, 9, 8);
+    cx.restore();
+  }
+  if (BUNK.hp < BUNK.mhp * .5 && Math.random() < .12)
+    smoke(BUNK.x + rnd(-40, 40), BUNK.y - 20, 1, '#3a342c');
+  /* полоса ХП бункера */
+  const w = 150, bx0 = BUNK.x - w / 2, by0 = BUNK.y - BUNK.r - 36;
+  const k = cl(BUNK.hp / BUNK.mhp, 0, 1);
+  cx.fillStyle = 'rgba(8,4,6,.75)';
+  cx.fillRect(bx0 - 2, by0 - 2, w + 4, 12);
+  cx.fillStyle = k > .5 ? C.ice : k > .25 ? C.amber : C.crim;
+  cx.fillRect(bx0, by0, w * k, 8);
+  cx.strokeStyle = 'rgba(230,222,200,.25)';
+  cx.lineWidth = 1;
+  cx.strokeRect(bx0 - 2, by0 - 2, w + 4, 12);
+  cx.textAlign = 'center';
+  cx.font = '600 11px Rubik, sans-serif';
+  cx.fillStyle = 'rgba(230,222,200,.85)';
+  cx.fillText('БУНКЕР · ' + Math.max(0, Math.round(BUNK.hp)) + ' / ' + BUNK.mhp, BUNK.x, by0 - 7);
+  cx.textAlign = 'left';
+}
+
 function updP(dt) {
   if (P.dead) return;
   const st = P.st;
@@ -9101,6 +9565,7 @@ function update(dt) {
     updFireB(dt);
     updPG(dt);
     updMission(dt);
+    updBunker(dt);
   }
   for (let i = E.length - 1; i >= 0; i--) {
     const e = E[i];
@@ -9651,9 +10116,10 @@ function drawWalls() {
 function drawObstacles() {
   const t = performance.now() / 1000;
   for (const o of OB) {
-    /* стены, остов танка, трубы/реактор/шлюз/компьютер — рисуются отдельно */
+    /* стены, остов танка, бункер, трубы/реактор/шлюз/компьютер — рисуются отдельно */
     if (o.ty === 'wall' || o.ty === 'wreck' || o.ty === 'door' ||
-        o.ty === 'comp' || o.ty === 'pipe' || o.ty === 'core') continue;
+        o.ty === 'comp' || o.ty === 'pipe' || o.ty === 'core' ||
+        o.ty === 'bunker') continue;
     if (o.ty === 'kpp') { drawKpp(o); continue; }
     if (o.ty === 'gun') { drawGun(o); continue; }
     if (o.ty === 'bag') { drawBag(o); continue; }
@@ -11495,6 +11961,7 @@ function render() {
   drawMagma();
   drawWalls();
   drawObstacles();
+  drawBunker();
   drawFire();
   drawLabDyn();
   drawGates();
@@ -11568,6 +12035,12 @@ function drawMM() {
   if (LOC === 3) for (const f of FB) {
     mc.fillStyle = 'rgba(255,107,31,.85)';
     mc.fillRect(f.x * sx - 2, f.y * sy - 2, 4.5, 4.5);
+  }
+  if (LOC === 5 && BUNK.live) {
+    mc.fillStyle = BUNK.dead ? 'rgba(74,64,54,.9)' : 'rgba(127,227,255,.95)';
+    mc.fillRect(BUNK.x * sx - 3, BUNK.y * sy - 3, 6, 6);
+    mc.fillStyle = 'rgba(127,227,255,.6)';
+    mc.fillRect(LABE.x * sx - 2, LABE.y * sy - 2, 4, 4);
   }
   if (LOC === 3 && W.ph === 'labwalk') {
     mc.fillStyle = 'rgba(184,255,214,.95)';
@@ -12189,7 +12662,10 @@ function reset() {
   TK.dcd = 0; TK.dashT = 0;
   for (const m of TK.mgs) { m.a = 0; m.cd = 0; }
   RES.left = 0; RES.max = 0; RES.drop = null;
-  VBRIEF.done = false; VBRIEF.on = false; VBRIEF.cb = null; GBRIEF.done = false;
+  VBRIEF.done = false; VBRIEF.on = false; VBRIEF.cb = null;
+  BBRIEF.done = false; GBRIEF.done = false;
+  BUNK.live = false; BUNK.dead = false; BUNK.hp = 0; BUNK.mg.length = 0; BUNK.hurtT = 0;
+  labTrT = 0;
   SURV.on = false; SURV.map = 1;
   const bv = $('briefV');
   if (bv) bv.classList.remove('on');
@@ -12316,7 +12792,7 @@ function startRun() {
       P.spawn = { x: P.x, y: P.y };
       cam.x = P.x - VW / cam.z / 2;
       cam.y = P.y - VH / cam.z / 2;
-      startWave(16);
+      startWave(26);
     } else if (location.search.indexOf('inner') >= 0) {
       LOC = 3;
       ZN = { road: { x: 0, y: BASE.roadY, w: BASE.wx, h: BASE.roadH }, riv: [], ruins: [] };
@@ -12331,7 +12807,10 @@ function startRun() {
       genClusters();
       cam.x = P.x - VW / cam.z / 2;
       cam.y = P.y - VH / cam.z / 2;
-      startWave(26);
+      startWave(36);
+    } else if (location.search.indexOf('bunker') >= 0) {
+      TRANS.next = 16;
+      enterBunker();
     } else if (location.search.indexOf('move') >= 0) {
       startMove(16);
     } else if (location.search.indexOf('lab') >= 0) {
