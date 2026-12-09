@@ -1627,6 +1627,8 @@ const PK = [
   { i:'pfire',  n:'Зажигательные патроны', d:'Пули «Осы» поджигают врага: 5 урона в секунду, 3 сек.',          c:C.ember, ic:'fire',  m:1, r:'Эпический', w:5, f:s=>s.ign+=1 },
   { i:'magma',  n:'Пекло: Магма',          d:'Огнемёт: держи гашетку 3 секунды без перерыва — на месте останется лужа магмы на 7 сек: жжёт уроном огнемёта и поджигает. Ур.2: лужа шире и живёт дольше.', c:C.ember, ic:'fire', m:2, r:'Эпический', w:5,
     req:()=>hasW('flame'), f:s=>s.mg+=1 },
+  { i:'flThermo', n:'Пекло: Термопушка', d:'Огнемёт: струя огня вдвое тоньше, но дальность +50% и урон +20%. Пламя оставляет за собой лужи магмы. Ур.2: лужи шире и живут дольше.', c:C.ember, ic:'fire', m:2, r:'Эпический', w:5,
+    req:()=>hasW('flame'), f:(s,p)=>{ const L=p.pk.flThermo; if(L===1){ s.thS=.45; s.thL=1.5; s.thD=1.2; s.thM=1; } else s.thM=2; } },
   { i:'twin',   n:'Вторая Оса',          d:'Стрельба из двух стволов: пули Осы чередуются слева и справа, темп +50%.', c:C.amber, ic:'rate', m:1, r:'Эпический', w:4, f:s=>{ s.twin+=1; s.pfr+=.5; } },
   { i:'sgLong', n:'Кабан: длинный ствол',  d:'Дальность дроби Кабана +25%.',                                  c:C.ice,   ic:'dmg',  m:1, r:'Редкий',   w:6, f:s=>s.sgR+=.25 },
   { i:'sgPierce', n:'Гаусс дробовик',       d:'Гаусс патрон Кабана пробивает врагов насквозь: +3 пробития.', c:C.ice, ic:'pierce', m:1, r:'Эпический', w:4, f:s=>s.sgP+=3 },
@@ -1831,7 +1833,8 @@ function base() {
     th:0, mu:0, luck:1, xp:1, ex:0, ch:0, ac:0, ir:0, is:0,
     dop:0, ddmg:0, fb:0, fd:0, dr:0, bp:0, mk2:0, td:0,
     pr:0, sr:0, rb:0, sp:0, gd:0, rr:0, fp:0, fury:0, dg:0, ia:0, pfr:1, pdm:1, ign:0, twin:0, sgR:1, sgP:0, mg:0,
-    smS:1, smR:1, grN:0, grP:0, mgH:0, mgD:1, ioD:1, ioR:1, rkR:1, rkD:1, rlD:1, rlR:1, lnC:0, lnD:1, bfN:0, bfD:1
+    smS:1, smR:1, grN:0, grP:0, mgH:0, mgD:1, ioD:1, ioR:1, rkR:1, rkD:1, rlD:1, rlR:1, lnC:0, lnD:1, bfN:0, bfD:1,
+    thS:1, thL:1, thD:1, thM:0
   };
 }
 P.st = base();
@@ -2374,11 +2377,12 @@ function agileSteal(e) {
 function statsOf(id, am) {
   const w = WP[id], st = P.st, pis = id === 'pistol';
   const dmg = w.dmg * st.dmg * furyDm() * (pis ? st.pdm : 1) *
-    (id === 'minigun' ? st.mgD : 1) * (id === 'plasma' ? st.ioD : 1) * (id === 'rail' ? st.rlD : 1) * masteryDm(id);
+    (id === 'minigun' ? st.mgD : 1) * (id === 'plasma' ? st.ioD : 1) * (id === 'rail' ? st.rlD : 1) *
+    (id === 'flame' ? st.thD : 1) * masteryDm(id);
   const rate = w.rate * st.rate * (pis ? st.pfr : 1) * (id === 'smg' ? st.smR : 1) * (id === 'rail' ? st.rlR : 1) * brMod(id).rate;
   const pl = w.pl + (w.ty === 'bfg' ? 0 : st.mu);
   const pi = w.pi + st.pi + (id === 'shotgun' ? st.sgP : 0);
-  const rng = Math.round(w.v * w.life * (id === 'shotgun' ? st.sgR : 1));
+  const rng = Math.round(w.v * w.life * (id === 'shotgun' ? st.sgR : 1) * (id === 'flame' ? st.thL : 1));
   return { dmg: Math.round(dmg), rate: +rate.toFixed(1), pl, pi, rng, am, dps: Math.round(dmg * rate * pl) };
 }
 
@@ -3084,7 +3088,8 @@ function shoot() {
   } else {
     const pl = w.pl + (w.ty === 'bfg' ? 0 : st.mu);
     const pier = w.pi + st.pi + (s.id === 'shotgun' ? st.sgP : 0);
-    const sp = w.sp * (pl > 1 ? 1 : .7) * (s.id === 'smg' ? st.smS : 1) * brMod(s.id).sp + (w.spin ? (1 - P.spin) * .1 : 0);
+    const sp = w.sp * (pl > 1 ? 1 : .7) * (s.id === 'smg' ? st.smS : 1) * (s.id === 'flame' ? st.thS : 1) *
+      brMod(s.id).sp + (w.spin ? (1 - P.spin) * .1 : 0);
     for (let i = 0; i < pl; i++) {
       const off = pl > 1 ? (i - (pl - 1) / 2) * .055 : 0;
       const a = P.aim + off + rnd(-sp, sp);
@@ -3100,10 +3105,11 @@ function shoot() {
         vx: Math.cos(a) * v, vy: Math.sin(a) * v,
         dm: w.dmg * st.dmg * furyDm() * (s.id === 'pistol' ? st.pdm : 1) *
           (s.id === 'minigun' ? st.mgD : 1) * (s.id === 'plasma' ? st.ioD : 1) *
-          (s.id === 'rail' ? st.rlD : 1) * masteryDm(s.id),
-        r: w.r * st.sz * (w.ty === 'flame' ? rnd(.7, 1.2) : 1) *
+          (s.id === 'rail' ? st.rlD : 1) * (s.id === 'flame' ? st.thD : 1) * masteryDm(s.id),
+        r: w.r * st.sz * (w.ty === 'flame' ? rnd(.7, 1.2) * (s.id === 'flame' && st.thM > 0 ? .62 : 1) : 1) *
           (s.id === 'plasma' ? st.ioR : 1) * (thr ? 1.6 : 1),
-        l: w.life * (w.ty === 'flame' ? rnd(.8, 1.2) : 1) * (s.id === 'shotgun' ? st.sgR : 1),
+        l: w.life * (w.ty === 'flame' ? rnd(.8, 1.2) : 1) * (s.id === 'shotgun' ? st.sgR : 1) *
+          (s.id === 'flame' ? st.thL : 1),
         c: thr ? C.volt : w.col, t: w.ty || 'b',
         pi: pier, bn: st.bn, kb: w.kb, hom: w.hom ? 1 : 0, thr,
         ign: s.id === 'pistol' && st.ign > 0,
@@ -3111,7 +3117,7 @@ function shoot() {
         boom: w.boom ? { r: w.boom.r * (s.id === 'rocket' ? st.rkR : 1), d: w.boom.d * st.dmg * (s.id === 'rocket' ? st.rkD : 1) } : null,
         burst: w.burst ? { r: w.burst.r, n: w.burst.n + st.bfN, d: w.burst.d * st.dmg * st.bfD } : null,
         frag: w.ty === 'bfg' ? 0 : st.boom,
-        grow: w.ty === 'flame' ? 2.4 : 0
+        grow: w.ty === 'flame' ? 2.4 * (s.id === 'flame' && st.thM > 0 ? .45 : 1) : 0
       });
       shots++;
     }
@@ -7977,7 +7983,7 @@ function updTank(dt) {
 /* ── ЛУЖИ МАГМЫ перка «Пекло: Магма» ─────────────────────────────────
    3 сек непрерывного огня огнемёта → на месте остаётся лужа: тикающий урон,
    равный урону огнемёта (8 × dmg игрока каждые 0.22 с), плюс поджиг.
-   Ур.2 перка: радиус ×1.32 и +3 сек жизни. Максимум 5 луж одновременно. */
+   Ур.2 перка: радиус ×1.32 и +3 сек жизни. Максимум 8 луж одновременно (включая лужи Термопушки). */
 const MGP = { rad: 62, radMul: 1.32, dur: 7, durAdd: 3, tick: .22, dmg: 8 };
 
 function magmaPool(x, y) {
@@ -7985,9 +7991,23 @@ function magmaPool(x, y) {
   const r = MGP.rad * Math.pow(MGP.radMul, lv - 1);
   const l = MGP.dur + (lv - 1) * MGP.durAdd;
   MG.push({ x: cl(x, 40, AR.w - 40), y: cl(y, 40, AR.h - 40), r, l, ml: l, t: 0, ph: rnd(0, TAU) });
-  if (MG.length > 5) MG.shift();
+  if (MG.length > 8) MG.shift();
   light(x, y, r * 3, C.ember, .5);
   first('magma', 'Пекло-Магма: лужа жжёт тварей уроном огнемёта', C.ember);
+}
+
+/* ── ЛУЖИ «ТЕРМОПУШКИ»: пламя перка Пекло-Термопушка оставляет небольшие лужи
+   магмы на месте затухания струи (не чаще одной в 0.5 с). Ур.2 — шире и дольше. */
+function thermoPool(x, y) {
+  if (P.thCd > 0) return;
+  P.thCd = .5;
+  const lv = P.st.thM;
+  const r = MGP.rad * .55 * (lv > 1 ? 1.4 : 1);
+  const l = 4.5 + (lv > 1 ? 3 : 0);
+  MG.push({ x: cl(x, 40, AR.w - 40), y: cl(y, 40, AR.h - 40), r, l, ml: l, t: 0, ph: rnd(0, TAU) });
+  if (MG.length > 8) MG.shift();
+  light(x, y, r * 3, C.ember, .4);
+  first('thermo', 'Термопушка: пламя оставляет лужи магмы', C.ember);
 }
 
 function updMagma(dt) {
@@ -8023,43 +8043,94 @@ function updMagma(dt) {
 function drawMagma() {
   if (!MG.length) return;
   const t = performance.now() / 1000;
+  const low = set.q === 'low';
   for (const p of MG) {
-    cx.save();
-    cx.globalAlpha = cl(p.l / .9, 0, 1);
-    cx.fillStyle = '#160a06';
-    cx.beginPath();
-    cx.ellipse(p.x, p.y, p.r, p.r * .82, 0, 0, TAU);
-    cx.fill();
-    const cg = cx.createRadialGradient(p.x, p.y, p.r * .05, p.x, p.y, p.r * .85);
-    cg.addColorStop(0, 'rgba(255,220,120,.85)');
-    cg.addColorStop(.35, 'rgba(255,140,40,.55)');
-    cg.addColorStop(1, 'rgba(255,80,20,0)');
-    cx.globalCompositeOperation = 'lighter';
-    cx.fillStyle = cg;
-    cx.beginPath();
-    cx.ellipse(p.x, p.y, p.r * .85, p.r * .7, 0, 0, TAU);
-    cx.fill();
-    for (let i = 0; i < 5; i++) {
-      const aa = p.ph + i * 1.256;
-      const rr = p.r * (.3 + .13 * Math.sin(t * 2.6 + i * 2.13 + p.ph));
-      cx.fillStyle = i % 2 ? 'rgba(255,107,31,.42)' : 'rgba(255,207,107,.34)';
+    /* рельеф лужи: неровный контур и трещины корки генерируются один раз на лужу */
+    if (!p.sh) {
+      p.sh = [];
+      for (let i = 0; i < 14; i++) p.sh.push(rnd(.8, 1.2));
+      p.cr = [];
+      for (let i = 0, n = low ? 3 : 5; i < n; i++)
+        p.cr.push({ a: rnd(0, TAU), m: rnd(.5, .92), b: rnd(-.4, .4) });
+    }
+    const fade = cl(p.l / .9, 0, 1);
+    const beat = .88 + .12 * Math.sin(t * 2.2 + p.ph);
+    /* гладкий неровный контур: 14 опорных точек со своими множителями радиуса */
+    const blob = k => {
+      const pts = [];
+      for (let i = 0; i < 14; i++) {
+        const aa = i / 14 * TAU + p.ph * .04;
+        const rr = p.r * k * p.sh[i];
+        pts.push([p.x + Math.cos(aa) * rr, p.y + Math.sin(aa) * rr * .82]);
+      }
       cx.beginPath();
-      cx.ellipse(p.x + Math.cos(aa) * p.r * .32, p.y + Math.sin(aa) * p.r * .26,
-        rr, rr * .78, 0, 0, TAU);
+      cx.moveTo((pts[13][0] + pts[0][0]) / 2, (pts[13][1] + pts[0][1]) / 2);
+      for (let i = 0; i < 14; i++) {
+        const a = pts[i], b = pts[(i + 1) % 14];
+        cx.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+      }
+      cx.closePath();
+    };
+    cx.save();
+    cx.globalAlpha = fade;
+    /* обугленный грунт — широкая тёмная кайма вокруг корки */
+    blob(1.24);
+    cx.fillStyle = 'rgba(14,8,5,.85)';
+    cx.fill();
+    /* остывшая базальтовая корка */
+    blob(1);
+    cx.fillStyle = '#1a0d07';
+    cx.fill();
+    /* расплав: пульсирующее радиальное ядро, смещённое от центра — как у настоящей лужи */
+    const hx = p.x - p.r * .08, hy = p.y - p.r * .1;
+    const cg = cx.createRadialGradient(hx, hy, p.r * .04, p.x, p.y, p.r * .82);
+    cg.addColorStop(0, `rgba(255,238,180,${.85 * beat})`);
+    cg.addColorStop(.28, `rgba(255,158,50,${.6 * beat})`);
+    cg.addColorStop(.62, `rgba(205,74,16,${.34 * beat})`);
+    cg.addColorStop(1, 'rgba(110,28,8,0)');
+    cx.globalCompositeOperation = 'lighter';
+    blob(.94);
+    cx.fillStyle = cg;
+    cx.fill();
+    /* трещины в корке: градиент от раскалённого центра к остывающему краю */
+    if (!low) {
+      cx.lineCap = 'round';
+      for (const c of p.cr) {
+        const g = cx.createLinearGradient(p.x, p.y,
+          p.x + Math.cos(c.a) * p.r, p.y + Math.sin(c.a) * p.r * .82);
+        g.addColorStop(0, `rgba(255,214,120,${.75 * beat})`);
+        g.addColorStop(1, 'rgba(255,110,30,0)');
+        cx.strokeStyle = g;
+        cx.lineWidth = 2.2;
+        const bx = p.x + Math.cos(c.a + c.b) * p.r * c.m * .45;
+        const by = p.y + Math.sin(c.a + c.b) * p.r * c.m * .45 * .82;
+        cx.beginPath();
+        cx.moveTo(p.x + Math.cos(c.a) * p.r * .1, p.y + Math.sin(c.a) * p.r * .08);
+        cx.quadraticCurveTo(bx, by,
+          p.x + Math.cos(c.a) * p.r * c.m, p.y + Math.sin(c.a) * p.r * c.m * .82);
+        cx.stroke();
+      }
+    }
+    /* всплывающие пузыри расплава */
+    for (let i = 0, n = low ? 2 : 4; i < n; i++) {
+      const aa = p.ph * .7 + i * 1.83;
+      const br = p.r * (.09 + .05 * Math.sin(t * 3.1 + i * 2.4 + p.ph));
+      if (br <= 0) continue;
+      cx.fillStyle = i % 2 ? `rgba(255,224,150,${.5 * beat})` : `rgba(255,140,44,${.4 * beat})`;
+      cx.beginPath();
+      cx.ellipse(p.x + Math.cos(aa) * p.r * .34, p.y + Math.sin(aa) * p.r * .27,
+        br, br * .8, 0, 0, TAU);
       cx.fill();
     }
+    /* раскалённый шов между расплавом и коркой + тёмный обод корки */
     cx.globalCompositeOperation = 'source-over';
-    cx.strokeStyle = 'rgba(255,140,40,.5)';
-    cx.lineWidth = 2.5;
-    for (let i = 0; i < 4; i++) {
-      const aa = p.ph * .4 + i * TAU / 4;
-      cx.beginPath();
-      cx.moveTo(p.x + Math.cos(aa) * p.r * .2, p.y + Math.sin(aa) * p.r * .16);
-      cx.lineTo(p.x + Math.cos(aa + .3) * p.r * .8, p.y + Math.sin(aa + .3) * p.r * .64);
-      cx.stroke();
-    }
-    cx.beginPath();
-    cx.ellipse(p.x, p.y, p.r, p.r * .82, 0, 0, TAU);
+    blob(.97);
+    cx.strokeStyle = `rgba(255,124,38,${.5 * beat})`;
+    cx.lineWidth = 1.6;
+    cx.stroke();
+    blob(1);
+    cx.strokeStyle = 'rgba(0,0,0,.45)';
+    cx.lineWidth = 2;
     cx.stroke();
     cx.restore();
   }
@@ -8526,6 +8597,7 @@ function updP(dt) {
     }
     if (want && P.fcd <= 0 && P.dt <= 0 && !(w.heat && P.jam > 0)) shoot();
     if (!want && P.fcd < 0) P.fcd = 0;
+    P.thCd = Math.max(0, (P.thCd || 0) - dt);
     /* «Пекло: Магма» — 3 секунды непрерывной струи оставляют лужу магмы */
     if (st.mg > 0 && w.ty === 'flame' && want) {
       P.flT = (P.flT || 0) + dt;
@@ -8613,6 +8685,7 @@ function updBullets(dt) {
     if (dead) {
       if (b.burst) bfgBurst(b.x, b.y, b.burst);
       else if (b.boom) explode(b.x, b.y, b.boom.r, b.boom.d, C.ember, false);
+      else if (b.t === 'flame' && !b.ally) thermoPool(b.x, b.y);
     }
 
     if (!dead) {
@@ -8621,6 +8694,7 @@ function updBullets(dt) {
       if (wh) {
         if (b.burst) bfgBurst(wh.x, wh.y, b.burst);
         else if (b.boom) explode(wh.x, wh.y, b.boom.r, b.boom.d, C.ember, false);
+        else if (b.t === 'flame' && !b.ally) thermoPool(wh.x, wh.y);
         else if (b.t !== 'flame') {
           spark(wh.x, wh.y, 5, '#cfc4b0', Math.atan2(-b.vy, -b.vx));
           smoke(wh.x, wh.y, 1, '#565049');
@@ -12105,6 +12179,7 @@ function reset() {
   P.bpc = 10;
   P.blk = 0;
   P.flT = 0;
+  P.thCd = 0;
   P.inTank = false;
   COMM.q.length = 0;
   COMM.t = 0;
@@ -12568,7 +12643,7 @@ const WUP = {
   plasma: { n: 'Апгрейды «Иона»',
     d: 'Перегрузка ур.1: +15% урона; ур.2: +30% радиуса плазменной сферы' },
   flame: { n: 'Апгрейды «Пекла»',
-    d: 'Магма: 3 секунды непрерывной струи — лужа магмы (урон огнемёта + поджиг, 7 с); ур.2 — шире и дольше' },
+    d: 'Магма: 3 секунды непрерывной струи — лужа магмы (урон огнемёта + поджиг, 7 с); ур.2 — шире и дольше. Термопушка: струя вдвое тоньше, дальность +50%, урон +20%, пламя оставляет лужи магмы; ур.2 — лужи шире и дольше' },
   rocket: { n: 'Апгрейды «Молота»',
     d: 'Термобарическая БЧ ур.1: радиус взрыва +20%; ур.2: урон взрыва +25%' },
   minigun: { n: 'Апгрейды «Свинца»',
