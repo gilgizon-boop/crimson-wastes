@@ -692,7 +692,7 @@ html,body{height:100%}
       <div>
         <div class=kick>Объект КРИМСОН-7 · карантин прорван</div>
         <h1 class=title>Crimson<span>Wastes</span></h1>
-        <div style="opacity:.5;font-size:11px;letter-spacing:.6px;margin-top:6px">BUILD v47.2 · бункер учёного · фикс воскрешения</div>
+        <div style="opacity:.5;font-size:11px;letter-spacing:.6px;margin-top:6px">BUILD v48.0 · классы героев · выбор класса при старте</div>
         <div class=drip></div>
         <div class="mobseg" id=dSeg3>
           <span class=lbl>Сложность</span>
@@ -782,6 +782,20 @@ html,body{height:100%}
           <button class=btn id=bSk>Способности</button>
         </div>
         <div class=mnote>Монстры, встреченные в бою · характеристики стволов и их апгрейды · все перки по редкости</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class=screen id=cls>
+  <div class=si>
+    <div class=panel style="max-width:760px">
+      <div class=sh>ВЫБОР КЛАССА</div>
+      <p class=bsub>Кто ты в этот раз, стрелок? Класс задаёт стартовое оружие, слоты и уникальные перки. Выбор сохраняется — сменить можно в меню.</p>
+      <div class=svmap>
+        <button data-c=assault><b>ШТУРМОВИК</b><span>все стволы и 3 слота · универсальная подготовка КРИМСОН-7</span></button>
+        <button data-c=pyro><b>ПИРОМАН</b><span>огнемёт со старта, 1 свободный слот (+1 с экзоскелетом) · Огненный пояс и Аннигилятор</span></button>
+        <button data-c=engineer><b>ИНЖЕНЕР</b><span>без тяжёлого оружия (макс. Гроза) · два дрона, рывок-молния, неподдерживаемые стволы дают апгрейды</span></button>
       </div>
     </div>
   </div>
@@ -12869,7 +12883,7 @@ $('bSkip').addEventListener('click', () => {
    31. ПОТОК ИГРЫ
    ══════════════════════════════════════════════════════════════ */
 function screens(id) {
-  ['menu', 'pause', 'draft', 'over', 'pick', 'best', 'arms', 'skl', 'win', 'surv', 'mut'].forEach(s => {
+  ['menu', 'cls', 'pause', 'draft', 'over', 'pick', 'best', 'arms', 'skl', 'win', 'surv', 'mut'].forEach(s => {
     const e = $(s);
     if (e) { e.classList.toggle('on', s === id); e.setAttribute('aria-hidden', String(s !== id)); }
   });
@@ -13547,6 +13561,18 @@ document.querySelectorAll('#cSeg button,#cSeg3 button').forEach(b =>
     S.ammo();
   }));
 
+/* Первый запуск: обязательный выбор класса до меню */
+document.querySelectorAll('#cls [data-c]').forEach(b =>
+  b.addEventListener('click', () => {
+    set.cls = b.dataset.c;
+    ST.set('cls', set.cls);
+    syncSet();
+    S.init();
+    S.ammo();
+    toast('Класс: ' + { assault: 'Штурмовик', pyro: 'Пироман', engineer: 'Инженер' }[set.cls], C.amber);
+    screens('menu');
+  }));
+
 document.querySelectorAll('#sSeg button').forEach(b =>
   b.addEventListener('click', () => {
     set.speed = +b.dataset.s;
@@ -13704,6 +13730,7 @@ resize();
 sndBtn();
 syncSet();
 syncSlots(true);
+screens(ST.get('cls') ? 'menu' : 'cls');
 attract();
 requestAnimationFrame(frame);
 </script>
