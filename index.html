@@ -194,7 +194,7 @@ body{overscroll-behavior:none;touch-action:none}
 .slot.active{border-color:var(--hot);box-shadow:0 0 26px rgba(255,45,63,.32);transform:translateY(-3px)}
 .slot.empty{opacity:.4;border-style:dashed}
 .slot .k{position:absolute;top:5px;right:7px;font-family:var(--D);font-size:10px;color:var(--steel)}
-.slot .nm{font-family:var(--D);font-size:17px;line-height:1.1}
+.slot .nm{font-family:var(--D);font-size:17px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .slot .cl{font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--ash);font-family:var(--D)}
 .slot .am{font-family:var(--D);font-size:13px;color:var(--amber);margin-top:2px}
 .slot .ab{height:3px;background:rgba(255,255,255,.08);margin-top:3px}
@@ -692,7 +692,7 @@ html,body{height:100%}
       <div>
         <div class=kick>Объект КРИМСОН-7 · карантин прорван</div>
         <h1 class=title>Crimson<span>Wastes</span></h1>
-        <div style="opacity:.5;font-size:11px;letter-spacing:.6px;margin-top:6px">BUILD v48.1 · классы героев · регенерация бака «Пекла» у пиромана</div>
+        <div style="opacity:.5;font-size:11px;letter-spacing:.6px;margin-top:6px">BUILD v48.2 · классы героев · «Пекло прототип 42» — сигнатура пиромана, вне лута</div>
         <div class=drip></div>
         <div class="mobseg" id=dSeg3>
           <span class=lbl>Сложность</span>
@@ -1606,7 +1606,7 @@ const WP = {
   shotgun:   { n:'Кабан',    c:'Дробовик',        dmg:14,  rate:1.65, sp:.3,  pl:9, v:1020, r:3.7,am:60,       col:'#ffb703', s:'shotgun', kb:340, life:.42, pi:1,  t:1 },
   rifle:     { n:'Гроза',    c:'Автомат',         dmg:25,  rate:8.5,  sp:.05, pl:1, v:1480, r:4,  am:260,      col:'#ffd166', s:'rifle',   kb:130, life:.85, pi:1,  thr:7, t:2 },
   plasma:    { n:'Ион',      c:'Плазмаган',       dmg:40,  rate:5.4,  sp:.02, pl:1, v:800,  r:9,  am:160,      col:'#35c7ff', s:'plasma',  kb:150, life:1.2, pi:2,  ty:'plasma', t:2 },
-  flame:     { n:'Пекло',    c:'Огнемёт',         dmg:8,   rate:24,   sp:.24, pl:1, v:540,  r:13, am:380,      col:'#ff6b1f', s:'flame',   kb:20,  life:.34, pi:99, ty:'flame',  t:2 },
+  flame:     { n:'Пекло прототип 42', c:'Огнемёт', dmg:10,  rate:24,   sp:.24, pl:1, v:594,  r:13, am:380,      col:'#ff6b1f', s:'flame',   kb:20,  life:.34, pi:99, ty:'flame',  t:2 },
   rocket:    { n:'Молот',    c:'РПГ',             dmg:95,  rate:1,    sp:.02, pl:1, v:640,  r:8,  am:20,       col:'#ff9500', s:'rocket',  kb:260, life:1.6, pi:0,  ty:'rocket', boom:{r:135,d:85}, t:3 },
   minigun:   { n:'Свинец',   c:'Миниган',         dmg:13,  rate:15,   sp:.15, pl:1, v:1420, r:3.6,am:360,      col:'#ffe08a', s:'minigun', kb:90,  life:.75, pi:1,  spin:.55, t:3, heat:4 },
   rail:      { n:'Игла',     c:'Рельсотрон',      dmg:160, rate:1.2,  sp:0,   pl:1, v:3000, r:3,  am:28,       col:'#ff2e88', s:'rail',    kb:220, life:.5,  pi:99, ty:'rail',   t:3 },
@@ -1617,7 +1617,8 @@ const WK = Object.keys(WP);
 
 function rollW(n) {
   const mt = n < 3 ? 1 : n < 6 ? 2 : n < 9 ? 3 : 4;
-  let p = WK.filter(k => WP[k].t > 0 && WP[k].t <= mt);
+  /* «Пекло» — сигнатурный ствол пиромана, в общем луте не выпадает */
+  let p = WK.filter(k => k !== 'flame' && WP[k].t > 0 && WP[k].t <= mt);
   if (p.some(k => WP[k].t === 4) && Math.random() > .16) p = p.filter(k => WP[k].t !== 4);
   return pk(p);
 }
