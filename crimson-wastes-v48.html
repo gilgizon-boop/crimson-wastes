@@ -692,7 +692,7 @@ html,body{height:100%}
       <div>
         <div class=kick>Объект КРИМСОН-7 · карантин прорван</div>
         <h1 class=title>Crimson<span>Wastes</span></h1>
-        <div style="opacity:.5;font-size:11px;letter-spacing:.6px;margin-top:6px">BUILD v48.0 · классы героев · выбор класса при старте</div>
+        <div style="opacity:.5;font-size:11px;letter-spacing:.6px;margin-top:6px">BUILD v48.1 · классы героев · регенерация бака «Пекла» у пиромана</div>
         <div class=drip></div>
         <div class="mobseg" id=dSeg3>
           <span class=lbl>Сложность</span>
@@ -3178,6 +3178,7 @@ function shoot() {
       hit: new Set(), boom: null, burst: null, frag: st.boom, grow: 0, thr: 0, wid: 'flame'
     });
     shots++;
+    P.flIdle = 0;
     if (s.am !== Infinity) { s.am--; if (s.am <= 0) empty(); }
     light(ax, ay, 110, '#ff8c3a', .1);
     spark(ax, ay, 4, '#ff8c3a', P.aim);
@@ -3234,6 +3235,7 @@ function shoot() {
     s.am--;
     if (s.am <= 0) empty();
   }
+  if (w.ty === 'flame') P.flIdle = 0;
   light(ax, ay, w.ty === 'rocket' ? 150 : w.ty === 'bfg' ? 230 : 110, w.col, .1);
   spark(ax, ay, w.ty === 'shotgun' ? 9 : w.ty === 'bfg' ? 14 : 4, w.col, P.aim);
   if (w.ty === 'flame') smoke(ax, ay, 1, '#4a2410');
@@ -3358,6 +3360,16 @@ function bfgBurst(x, y, cfg) {
 function empty() {
   const s = P.slots[P.sl];
   if (!s || s.id === 'pistol') return;
+  /* Пироман: «Пекло» не выбрасывается — бак заправляется сам */
+  if (s.id === 'flame' && P.cls === 'pyro') {
+    if (!P.flEmpty) {
+      P.flEmpty = true;
+      toast(WP.flame.n + ': топливо кончилось — бак заправляется', C.ember);
+      first('flRegen', 'Пекло: 6 секунд без огня — и бак снова полон', C.ember);
+    }
+    syncSlots(true);
+    return;
+  }
   toast(WP[s.id].n + ': патроны кончились', C.steel);
   P.slots[P.sl] = null;
   P.sl = 0;
@@ -9367,6 +9379,17 @@ function updP(dt) {
     } else P.flT = 0;
   }
 
+  /* Пироман: бак «Пекла» сам заправляется — 6 секунд без огня → полный магазин */
+  P.flIdle = (P.flIdle || 0) + dt;
+  if (P.cls === 'pyro' && P.flIdle >= .6) {
+    for (const s of P.slots) {
+      if (s && s.id === 'flame' && s.am < WP.flame.am) {
+        s.am = Math.min(WP.flame.am, s.am + WP.flame.am * dt / 6);
+        if (s.am > 0) P.flEmpty = false;
+      }
+    }
+  }
+
   if (st.bp > 0) {
     P.bpc -= dt;
     if (P.bpc <= 0) { backpack(); P.bpc = bpi(); }
@@ -12456,8 +12479,9 @@ function syncSlots(force) {
       const w = WP[s.id];
       d.querySelector('.nm').textContent = w.n;
       d.querySelector('.cl').textContent = w.c;
-      d.querySelector('.am').textContent = (s.am === Infinity ? '∞' : s.am) +
-        (w.heat ? (P.jam > 0 ? ' · ПЕРЕГРЕВ' : ' · жар ' + Math.round((P.hot || 0) / (w.heat / (P.st.mgH > 0 ? .8 : 1)) * 100) + '%') : '');
+      d.querySelector('.am').textContent = (s.am === Infinity ? '∞' : Math.floor(s.am)) +
+        (w.heat ? (P.jam > 0 ? ' · ПЕРЕГРЕВ' : ' · жар ' + Math.round((P.hot || 0) / (w.heat / (P.st.mgH > 0 ? .8 : 1)) * 100) + '%') : '') +
+        (P.cls === 'pyro' && s.id === 'flame' && s.am < w.am ? ' · заправка ' + Math.round(s.am / w.am * 100) + '%' : '');
       d.querySelector('.am').style.color = w.col;
       d.querySelector('.ab i').style.transform = 'scaleX(' + (s.am === Infinity ? 1 : s.am / w.am) + ')';
       d.querySelector('.ab i').style.background = w.col;
@@ -12892,7 +12916,7 @@ function screens(id) {
 function reset() {
   RUNK = {};
   PUD = [];
-  if (P) { P.muts = []; P.engZap = false; P.engBurn = false; P.beltT = 0; P.smax = 0; }
+  if (P) { P.muts = []; P.engZap = false; P.engBurn = false; P.beltT = 0; P.smax = 0; P.flIdle = 0; P.flEmpty = false; }
   E = []; B = []; EB = []; PT = []; OR = []; PU = []; LT = []; TX = [];
   MK = []; GH = []; DR = []; TU = []; BM = []; AC = []; CQ = []; GT = []; MG = [];
   SP = []; GSL = []; FB = [];
@@ -13423,7 +13447,8 @@ function weaponSpec(id) {
   if (w.pl > 1) feats.push('залп из ' + w.pl + ' дробин');
   if (w.thr) feats.push('каждый ' + w.thr + '-й выстрел — громовой: дуга по соседям');
   if (w.ty === 'plasma') feats.push('плазменная сфера: урон по области');
-  if (w.ty === 'flame') feats.push('струя огня: поджиг, работает Пекло-Магма');
+  if (w.ty === 'flame') feats.push('струя огня: поджог, работает Пекло-Магма' +
+    (P.cls === 'pyro' ? ', 6 сек без огня — бак заправляется сам' : ''));
   if (w.ty === 'rocket') feats.push('осколочный взрыв r135 / 85 урона');
   if (w.ty === 'rail') feats.push('рельса: пробивает всё насквозь');
   if (w.ty === 'lightning') feats.push('цепь до ' + w.chain + ' целей, радиус ' + w.rng);
