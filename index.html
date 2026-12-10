@@ -692,7 +692,7 @@ html,body{height:100%}
       <div>
         <div class=kick>Объект КРИМСОН-7 · карантин прорван</div>
         <h1 class=title>Crimson<span>Wastes</span></h1>
-        <div style="opacity:.5;font-size:11px;letter-spacing:.6px;margin-top:6px">BUILD v48.4 · классы героев · прототип 42 — сигнатура пиромана · перк «Огненный след»</div>
+        <div style="opacity:.5;font-size:11px;letter-spacing:.6px;margin-top:6px">BUILD v48.5 · классы героев · перки по классам · Ранец инженера: лазер + молния, MK2-разряд</div>
         <div class=drip></div>
         <div class="mobseg" id=dSeg3>
           <span class=lbl>Сложность</span>
@@ -1653,8 +1653,8 @@ const PK = [
   { i:'droneOps',  n:'Оператор дронов',    d:'+35% урон единственного дрона и +5 патронов за подбор.',                   c:C.ice,   ic:'drone',  m:2, r:'Эпический',  w:5,   f:s=>{s.dop+=1;s.ddmg+=.35;} },
   { i:'cryo',      n:'Криомант',           d:'+5 сек заморозки на любой сложности, урон по замороженным +35%.',          c:C.frost, ic:'sphere', m:2, r:'Эпический',  w:5,   f:s=>{s.fb+=5;s.fd+=.35;} },
   { i:'bloodward', n:'Оберег крови',       d:'Ауры вампиров слабее на 45%, радиус −20%.',                                c:C.vamp,  ic:'vamp',   m:2, r:'Редкий',     w:5,   f:s=>s.dr+=.45 },
-  { i:'backpack',  n:'Ранец',              d:'Лазер по случайному монстру каждые 10 сек, до 2 целей. Ур.2 — 9.5с, ур.3 — 9с. Открывает Ранец MK2.', c:C.mag, ic:'laser', m:3, r:'Эпический', w:6, f:(s,p)=>{s.bp+=1;p.bpc=Math.max(1.2,p.bpc-.5);} },
-  { i:'mk2',       n:'Ранец MK2',          d:'Элитный: к лазеру добавляется молния — 3 цели на ур.1, 5 на ур.2, 7 на ур.3. Нужен Ранец ур.3.', c:C.volt, ic:'mk2', m:3, r:'Легендарный', w:7, req:()=>(P.pk.backpack||0)>=3, f:s=>s.mk2+=1 },
+  { i:'backpack',  n:'Ранец',              d:'Лазер по случайному монстру каждые 10 сек, до 2 целей. Ур.2 — 9.5с, ур.3 — 9с. У инженера ранец сразу бьёт и молнией (3 цели). Открывает Ранец MK2.', c:C.mag, ic:'laser', m:3, r:'Эпический', w:6, f:(s,p)=>{s.bp+=1;p.bpc=Math.max(1.2,p.bpc-.5);} },
+  { i:'mk2',       n:'Ранец MK2',          d:'Элитный: к лазеру добавляется молния — 3 цели на ур.1, 5 на ур.2, 7 на ур.3. Плюс раз в 5 сек разряд в небольшом радиусе — 10 урона и замедление врагов на 33%. Нужен Ранец ур.3.', c:C.volt, ic:'mk2', m:3, r:'Легендарный', w:7, req:()=>(P.pk.backpack||0)>=3, f:s=>s.mk2+=1 },
   { i:'engineer',  n:'Инженер',            d:'+40% урон разрывных снарядов турелей. Лимит турелей — 3.',                 c:'#ff9500',ic:'turret', m:2, r:'Редкий',    w:5,   f:s=>s.td+=.4 },
   { i:'antidote',  n:'Противоядие',        d:'Яд замедляет вдвое слабее и длится 8 сек вместо 15.',                      c:C.venom, ic:'poison', m:2, r:'Редкий',     w:5,   f:s=>s.pr+=.5 },
   { i:'ground',    n:'Заземление',         d:'Паралич короче на 1.2 сек (минимум 0.6 сек).',                  c:C.shock, ic:'stun',   m:2, r:'Эпический',  w:4,   f:s=>s.sr+=1.2 },
@@ -1667,12 +1667,12 @@ const PK = [
   { i:'nimble',    n:'Вертлявый',          d:'1 из 8 шанс увернуться от пуль, яда и паутины врага. Уворот полностью отменяет урон и эффект.', c:C.acid, ic:'dodge', m:1, r:'Эпический', w:4, f:s=>s.dg+=1 },
   { i:'pmag',  n:'Улучшенный магазин',  d:'Оса: +15% скорострельности.',                                   c:C.amber, ic:'rate',  m:1, r:'Редкий',   w:6, f:s=>s.pfr+=.15 },
   { i:'plong',  n:'Длинный ствол',         d:'Оса: +5% урона.',                                               c:C.hot,   ic:'dmg',   m:1, r:'Редкий',   w:6, f:s=>s.pdm+=.05 },
-  { i:'pfire',  n:'Зажигательные патроны', d:'Пули «Осы» поджигают врага: 5 урона в секунду, 3 сек.',          c:C.ember, ic:'fire',  m:1, r:'Эпический', w:5, f:s=>s.ign+=1 },
+  { i:'pfire',  n:'Зажигательные патроны', d:'Пули «Осы» поджигают врага: 5 урона в секунду, 3 сек.',          c:C.ember, ic:'fire',  m:1, r:'Эпический', w:5, noc:'pyro', f:s=>s.ign+=1 },
   { i:'magma',  n:'Пекло: Магма',          d:'Огнемёт: держи гашетку 3 секунды без перерыва — на месте останется лужа магмы на 7 сек: жжёт уроном огнемёта и поджигает. Ур.2: лужа шире и живёт дольше.', c:C.ember, ic:'fire', m:2, r:'Эпический', w:5,
     req:()=>hasFlW(), f:s=>s.mg+=1 },
   { i:'flThermo', n:'Пекло: Термопушка', d:'Огнемёт: струя огня вдвое тоньше, но дальность +50% и урон +20%. Пламя оставляет за собой лужи магмы. Ур.2: лужи шире и живут дольше.', c:C.ember, ic:'fire', m:2, r:'Эпический', w:5,
     req:()=>hasFlW(), f:(s,p)=>{ const L=p.pk.flThermo; if(L===1){ s.thS=.45; s.thL=1.5; s.thD=1.2; s.thM=1; } else s.thM=2; } },
-  { i:'twin',   n:'Вторая Оса',          d:'Стрельба из двух стволов: пули Осы чередуются слева и справа, темп +50%.', c:C.amber, ic:'rate', m:1, r:'Эпический', w:4, f:s=>{ s.twin+=1; s.pfr+=.5; } },
+  { i:'twin',   n:'Вторая Оса',          d:'Стрельба из двух стволов: пули Осы чередуются слева и справа, темп +50%.', c:C.amber, ic:'rate', m:1, r:'Эпический', w:4, noc:'pyro', f:s=>{ s.twin+=1; s.pfr+=.5; } },
   { i:'sgLong', n:'Кабан: длинный ствол',  d:'Дальность дроби Кабана +25%.',                                  c:C.ice,   ic:'dmg',  m:1, r:'Редкий',   w:6, f:s=>s.sgR+=.25 },
   { i:'sgPierce', n:'Гаусс дробовик',       d:'Гаусс патрон Кабана пробивает врагов насквозь: +3 пробития.', c:C.ice, ic:'pierce', m:1, r:'Эпический', w:4, f:s=>s.sgP+=3 },
   { i:'smSwarm', n:'Шершень: улей',        d:'Жала летят плотнее: разброс −30%. Ур.2: +18% темп стрельбы.',   c:C.amber, ic:'rate',  m:2, r:'Редкий',   w:6,
@@ -1680,17 +1680,17 @@ const PK = [
   { i:'grRod',   n:'Гроза: громоотвод',    d:'Громовой патрон каждый 5-й выстрел вместо 7-го. Ур.2: дуга бьёт 3 цели и на 20% больнее.', c:C.volt, ic:'chain', m:2, r:'Эпический', w:5,
     req:()=>hasW('rifle'), f:(s,p)=>{ const L=p.pk.grRod; if(L===1) s.grN=1; else s.grP=1; } },
   { i:'mgCool',  n:'Свинец: водяное охлаждение', d:'Ствол греется на 20% медленнее — потолок, больше снижать нельзя. Ур.2: +12% урона.', c:C.ice, ic:'shield', m:2, r:'Редкий', w:6,
-    req:()=>hasW('minigun'), f:(s,p)=>{ const L=p.pk.mgCool; if(L===1) s.mgH=1; else s.mgD+=.12; } },
+    req:()=>hasW('minigun'), noc:'engineer', f:(s,p)=>{ const L=p.pk.mgCool; if(L===1) s.mgH=1; else s.mgD+=.12; } },
   { i:'ioOver',  n:'Ион: перегрузка',      d:'Ур.1: +15% урона. Ур.2: +30% радиус плазменной сферы.',         c:'#35c7ff', ic:'sphere', m:2, r:'Редкий', w:6,
     req:()=>hasW('plasma'), f:(s,p)=>{ const L=p.pk.ioOver; if(L===1) s.ioD+=.15; else s.ioR+=.3; } },
   { i:'rkThermo', n:'Молот: термобарическая БЧ', d:'Ур.1: радиус взрыва +20%. Ур.2: урон взрыва +25%.',        c:C.ember, ic:'bomb',  m:2, r:'Редкий',   w:6,
-    req:()=>hasW('rocket'), f:(s,p)=>{ const L=p.pk.rkThermo; if(L===1) s.rkR+=.2; else s.rkD+=.25; } },
+    req:()=>hasW('rocket'), noc:'engineer', f:(s,p)=>{ const L=p.pk.rkThermo; if(L===1) s.rkR+=.2; else s.rkD+=.25; } },
   { i:'rlCoil',  n:'Игла: перегрузка катушек', d:'Ур.1: +15% урона. Ур.2: +15% темп стрельбы.',               c:'#ff2e88', ic:'dmg',   m:2, r:'Редкий',   w:6,
-    req:()=>hasW('rail'), f:(s,p)=>{ const L=p.pk.rlCoil; if(L===1) s.rlD+=.15; else s.rlR+=.15; } },
+    req:()=>hasW('rail'), noc:'engineer', f:(s,p)=>{ const L=p.pk.rlCoil; if(L===1) s.rlD+=.15; else s.rlR+=.15; } },
   { i:'lnSuper', n:'Молния: сверхпроводник', d:'Каждый уровень: цепь разряда +1 цель. Ур.2: +15% урона разряда.', c:C.volt, ic:'chain', m:2, r:'Редкий', w:6,
     req:()=>hasW('lightning'), f:(s,p)=>{ s.lnC+=1; if(p.pk.lnSuper>1) s.lnD+=.15; } },
   { i:'bfCore',  n:'БФГ99: плазменный реактор', d:'+2 луча в детонации (10 → 12) и +15% урона лучей.',        c:C.acid,  ic:'bomb',  m:1, r:'Эпический', w:4,
-    req:()=>hasW('bfg99'), f:s=>{ s.bfN+=2; s.bfD+=.15; } },
+    req:()=>hasW('bfg99'), noc:'engineer', f:s=>{ s.bfN+=2; s.bfD+=.15; } },
   { i:'fireBelt', n:'Огненный пояс', d:'Пироман: враги в радиусе 130 вокруг тебя вспыхивают — 10 урона в секунду, 3 сек.', c:C.ember, ic:'fire', m:1, r:'Эпический', w:5, cls:'pyro',
     f:s=>{ s.fbt += 1; } },
   { i:'ftrail', n:'Огненный след', d:'Пироман: после рывка дорога за тобой горит 3 сек — 5 урона в секунду каждому, кто на неё ступил.', c:C.ember, ic:'fire', m:1, r:'Эпический', w:5, cls:'pyro',
@@ -6951,11 +6951,30 @@ function backpack() {
   light(P.x, P.y, 120, C.mag, .2);
   S.laser();
   shake(.12);
-  if (P.st.mk2 > 0) {
-    const n = 1 + 2 * P.st.mk2;
+  /* инженер: ранец сразу бьёт и молнией, как MK2 ур.1 */
+  if (P.st.mk2 > 0 || P.cls === 'engineer') {
+    const n = 1 + 2 * Math.max(1, P.st.mk2);
     const hit = chainStrike(P.x, P.y, n, 760, 340, 95 * P.st.dmg, C.volt);
-    if (hit) { S.zap(); toast('MK2: молния по ' + hit + ' целям', C.volt); }
+    if (hit) { S.zap(); toast((P.st.mk2 > 0 ? 'MK2' : 'Ранец') + ': молния по ' + hit + ' целям', C.volt); }
   }
+}
+
+/* Ранец MK2: раз в 5 сек разряд в небольшом радиусе — 10 урона и замедление 33% */
+function mkPulse() {
+  let hit = 0;
+  near(P.x, P.y, 260, e => {
+    if (e.dead || hit >= 6) return;
+    hit++;
+    dmgE(e, 10 * P.st.dmg, Math.atan2(e.y - P.y, e.x - P.x), 60, false);
+    e.zs = Math.max(e.zs || 0, 2);
+    spark(e.x, e.y, 5, C.volt);
+    ring(e.x, e.y, 30, C.volt, .2);
+  });
+  if (!hit) return;
+  ring(P.x, P.y, 260, C.volt, .3);
+  light(P.x, P.y, 160, C.volt, .25);
+  S.zap();
+  first('mkp', 'Ранец MK2: разряд каждые 5 сек — 10 урона и замедление 33%', C.volt);
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -7334,6 +7353,8 @@ function updE(e, dt) {
 
   let ch = 1;
   if (P.st.ch > 0 && dd < 220) ch = 1 - P.st.ch;
+  /* разряд Ранца MK2: замедление 33% */
+  if (e.zs > 0) { e.zs -= dt; ch *= .67; }
 
   /* аура вампира */
   if (e.vamp && !P.dead && state === 'playing') {
@@ -9427,6 +9448,10 @@ function updP(dt) {
   if (st.bp > 0) {
     P.bpc -= dt;
     if (P.bpc <= 0) { backpack(); P.bpc = bpi(); }
+  }
+  if (st.mk2 > 0) {
+    P.mkT = (P.mkT || 5) - dt;
+    if (P.mkT <= 0) { P.mkT = 5; mkPulse(); }
   }
 
   for (const k in BF) if (BF[k] > 0) BF[k] = Math.max(0, BF[k] - dt);
@@ -12827,7 +12852,8 @@ function syncHUD(dt) {
    30. ВЫБОР ПЕРКА И СВЕРХУРОВНИ
    ══════════════════════════════════════════════════════════════ */
 function availPerks() {
-  return PK.filter(p => (P.pk[p.i] || 0) < p.m && (!p.req || p.req()) && (!p.cls || p.cls === (P.cls || 'assault')));
+  return PK.filter(p => (P.pk[p.i] || 0) < p.m && (!p.req || p.req()) && (!p.cls || p.cls === (P.cls || 'assault')) &&
+    (!p.noc || p.noc !== (P.cls || 'assault')));
 }
 
 function rollPerks(rich) {
@@ -12950,7 +12976,7 @@ function screens(id) {
 function reset() {
   RUNK = {};
   PUD = [];
-  if (P) { P.muts = []; P.engZap = false; P.engBurn = false; P.beltT = 0; P.smax = 0; P.flIdle = 0; P.flEmpty = false; P.ftrT = 0; }
+  if (P) { P.muts = []; P.engZap = false; P.engBurn = false; P.beltT = 0; P.smax = 0; P.flIdle = 0; P.flEmpty = false; P.ftrT = 0; P.mkT = 0; }
   E = []; B = []; EB = []; PT = []; OR = []; PU = []; LT = []; TX = [];
   MK = []; GH = []; DR = []; TU = []; BM = []; AC = []; CQ = []; GT = []; MG = [];
   SP = []; GSL = []; FB = [];
