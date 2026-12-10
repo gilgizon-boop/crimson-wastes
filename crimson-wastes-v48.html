@@ -13162,7 +13162,7 @@ function attract() {
   $('hud').classList.remove('on');
   $('bPause').style.display = 'none';
   $('touch').classList.remove('on');
-  screens('menu');
+  screens(ST.get('cls') ? 'menu' : 'cls');
   ['crawler', 'runner', 'splitter', 'brute', 'spitter', 'bomber', 'infector',
    'vampire', 'poisoner', 'thief', 'zombie', 'zombie', 'soldier', 'flamer',
    'mage', 'radThick', 'alien', 'runner'].forEach(t =>
@@ -13730,7 +13730,6 @@ resize();
 sndBtn();
 syncSet();
 syncSlots(true);
-screens(ST.get('cls') ? 'menu' : 'cls');
 attract();
 requestAnimationFrame(frame);
 </script>
