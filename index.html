@@ -692,7 +692,7 @@ html,body{height:100%}
       <div>
         <div class=kick>Объект КРИМСОН-7 · карантин прорван</div>
         <h1 class=title>Crimson<span>Wastes</span></h1>
-        <div style="opacity:.5;font-size:11px;letter-spacing:.6px;margin-top:6px">BUILD v48.2 · классы героев · «Пекло прототип 42» — сигнатура пиромана, вне лута</div>
+        <div style="opacity:.5;font-size:11px;letter-spacing:.6px;margin-top:6px">BUILD v48.3 · классы героев · «Пекло прототип 42»: у пиромана из лута — канистра +10%</div>
         <div class=drip></div>
         <div class="mobseg" id=dSeg3>
           <span class=lbl>Сложность</span>
@@ -1617,8 +1617,7 @@ const WK = Object.keys(WP);
 
 function rollW(n) {
   const mt = n < 3 ? 1 : n < 6 ? 2 : n < 9 ? 3 : 4;
-  /* «Пекло» — сигнатурный ствол пиромана, в общем луте не выпадает */
-  let p = WK.filter(k => k !== 'flame' && WP[k].t > 0 && WP[k].t <= mt);
+  let p = WK.filter(k => WP[k].t > 0 && WP[k].t <= mt);
   if (p.some(k => WP[k].t === 4) && Math.random() > .16) p = p.filter(k => WP[k].t !== 4);
   return pk(p);
 }
@@ -2376,6 +2375,20 @@ function engPickup(id) {
 }
 
 function giveW(id, am) {
+  /* Пироман: «Пекло» из лута — канистра: +10% запаса бака, слот не занимает */
+  if (id === 'flame' && P.cls === 'pyro') {
+    const s = P.slots.find(q => q && q.id === 'flame');
+    if (s) {
+      if (s.am >= WP.flame.am) toast('Бак «Пекла» полон', C.ember);
+      else {
+        s.am = Math.min(WP.flame.am, s.am + Math.ceil(WP.flame.am * .1));
+        syncSlots(true);
+        toast('+10% запаса «Пекла»', C.ember);
+        S.ammo();
+      }
+      return;
+    }
+  }
   if (P.cls === 'engineer' && (WP[id].t >= 3 || id === 'flame')) { engPickup(id); return; }
   if (!DISC[id]) {
     DISC[id] = 1;
