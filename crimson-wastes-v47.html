@@ -316,7 +316,7 @@ body{overscroll-behavior:none;touch-action:none}
 kbd{font-family:var(--D);font-size:12px;background:linear-gradient(180deg,var(--over),var(--surf));border:1px solid rgba(255,45,63,.3);border-bottom-width:3px;padding:3px 8px;color:var(--bone);white-space:nowrap;text-align:center}
 .drow{margin-top:13px}
 .drow .lbl{margin-bottom:6px;display:block}
-#dDesc{font-size:12px;color:var(--steel);margin-top:7px;min-height:52px;line-height:1.5}
+#dDesc,#cDesc{font-size:12px;color:var(--steel);margin-top:7px;min-height:52px;line-height:1.5}
 .story{grid-column:1/-1;padding:16px 18px;border-color:rgba(184,255,214,.28);background:linear-gradient(140deg,rgba(12,32,24,.9),rgba(14,7,9,.95) 60%)}
 .sgrid{display:grid;grid-template-columns:1.35fr 1fr;gap:18px}
 .stxt{font-size:13px;line-height:1.72;color:var(--ash)}
@@ -702,6 +702,14 @@ html,body{height:100%}
             <button data-d=nightmare>Кошмар</button>
           </div>
         </div>
+        <div class="mobseg" id=cSeg3>
+          <span class=lbl>Класс</span>
+          <div class=seg>
+            <button data-c=assault class=on>Штурмовик</button>
+            <button data-c=pyro>Пироман</button>
+            <button data-c=engineer>Инженер</button>
+          </div>
+        </div>
         <div class=mact>
           <div class=mbtn>
             <button class="btn primary big" id=bStart>Сюжет</button>
@@ -741,6 +749,15 @@ html,body{height:100%}
             <button data-d=nightmare>Кошмар</button>
           </div>
           <div id=dDesc></div>
+        </div>
+        <div class=drow>
+          <span class=lbl>Класс</span>
+          <div class=seg id=cSeg>
+            <button data-c=assault class=on>Штурмовик</button>
+            <button data-c=pyro>Пироман</button>
+            <button data-c=engineer>Инженер</button>
+          </div>
+          <div id=cDesc></div>
         </div>
       </div>
 
@@ -1162,12 +1179,19 @@ document.body.classList.toggle('mob', MOB);
 
 const set = {
   diff: ['easy', 'normal', 'nightmare'].includes(ST.get('diff')) ? ST.get('diff') : 'normal',
+  cls: ['assault', 'pyro', 'engineer'].includes(ST.get('cls')) ? ST.get('cls') : 'assault',
   speed: 1,
   vol: numIn(ST.get('vol'), 0, 1, .75),
   shake: ST.get('shake', true) === true,
   reduce: ST.get('reduce', prefersReduce) === true,
   ash: ST.get('ash', true) === true,
   q: MOB ? 'low' : 'high'
+};
+
+const CLSDESC = {
+  assault: 'Универсал: все стволы, 3 слота. Стандартная подготовка КРИМСОН-7.',
+  pyro: 'Пекло со старта, 1 свободный слот (+1 с Экзоскелетом). Уникальные перки: Огненный пояс и Аннигилятор.',
+  engineer: 'Тяжёлое нельзя (максимум Гроза). Два дрона, рывок бьёт молнией, а Пекло и тяжёлые пушки дают апгрейды или боезапас.'
 };
 
 const DIF = {
@@ -1649,12 +1673,16 @@ const PK = [
     req:()=>hasW('lightning'), f:(s,p)=>{ s.lnC+=1; if(p.pk.lnSuper>1) s.lnD+=.15; } },
   { i:'bfCore',  n:'БФГ99: плазменный реактор', d:'+2 луча в детонации (10 → 12) и +15% урона лучей.',        c:C.acid,  ic:'bomb',  m:1, r:'Эпический', w:4,
     req:()=>hasW('bfg99'), f:s=>{ s.bfN+=2; s.bfD+=.15; } },
-  { i:'exo1',  n:'Экзоскелет MK1', d:'+20 ХП, +10% скорости перемещения, +1 слот для оружия.', c:C.amber, ic:'shield', m:1, r:'Эпический', w:4,
-    f:(s,p)=>{ s.maxHp += 20; s.spd += .10; p.hp = Math.min(s.maxHp, p.hp + 20); p.slots.push(null); } },
+  { i:'fireBelt', n:'Огненный пояс', d:'Пироман: враги в радиусе 130 вокруг тебя вспыхивают — 10 урона в секунду, 3 сек.', c:C.ember, ic:'fire', m:1, r:'Эпический', w:5, cls:'pyro',
+    f:s=>{ s.fbt += 1; } },
+  { i:'annih', n:'Пекло: Аннигилятор', d:'Пироман, нужна Термопушка: Пекло стреляет бронебойными огненными болтами как Гроза — 26 урона, ~8.5 выстр/с, пробивает и поджигает.', c:C.ember, ic:'fire', m:1, r:'Легендарный', w:4, cls:'pyro',
+    req:()=>hasW('flame') && (P.pk.flThermo || 0) >= 1, f:s=>{ s.ann += 1; } },
+  { i:'exo1',  n:'Экзоскелет MK1', d:'+20 ХП, +10% скорости перемещения, +1 слот для оружия. Инженеру — +30 ХП.', c:C.amber, ic:'shield', m:1, r:'Эпический', w:4,
+    f:(s,p)=>{ const eb = P.cls === 'engineer' ? 10 : 0; s.maxHp += 20 + eb; s.spd += .10; p.hp = Math.min(s.maxHp, p.hp + 20 + eb); p.slots.push(null); p.smax = p.slots.length; } },
   { i:'exo2',  n:'Экзоскелет MK2', d:'Элитный. 1 ур.: +30 ХП, +20% скорости. 2 ур.: +5 ХП. 3 ур.: +5 ХП, +5% скорости.', c:C.volt, ic:'shield', m:3, r:'Легендарный', w:2, elite:1,
     req:()=>PK.every(q=>q.elite||(P.pk[q.i]||0)>=q.m),
-    f:(s,p)=>{ const L=p.pk.exo2;
-      if (L===1){ s.maxHp+=30; s.spd+=.20; p.hp=Math.min(s.maxHp,p.hp+30); }
+    f:(s,p)=>{ const L=p.pk.exo2, eb = P.cls === 'engineer' && L === 1 ? 10 : 0;
+      if (L===1){ s.maxHp+=30+eb; s.spd+=.20; p.hp=Math.min(s.maxHp,p.hp+30+eb); }
       else if (L===2){ s.maxHp+=5; p.hp=Math.min(s.maxHp,p.hp+5); }
       else { s.maxHp+=5; s.spd+=.05; p.hp=Math.min(s.maxHp,p.hp+5); } } },
   { i:'implAgi', n:'Имплант: Ловкость', d:'+5% к скорости перемещения за уровень.', c:C.ice, ic:'boot', m:3, r:'Легендарный', w:2, elite:1,
@@ -1835,7 +1863,7 @@ function base() {
     dop:0, ddmg:0, fb:0, fd:0, dr:0, bp:0, mk2:0, td:0,
     pr:0, sr:0, rb:0, sp:0, gd:0, rr:0, fp:0, fury:0, dg:0, ia:0, pfr:1, pdm:1, ign:0, twin:0, sgR:1, sgP:0, mg:0,
     smS:1, smR:1, grN:0, grP:0, mgH:0, mgD:1, ioD:1, ioR:1, rkR:1, rkD:1, rlD:1, rlR:1, lnC:0, lnD:1, bfN:0, bfD:1,
-    thS:1, thL:1, thD:1, thM:0
+    thS:1, thL:1, thD:1, thM:0, fbt:0, ann:0
   };
 }
 P.st = base();
@@ -2300,7 +2328,40 @@ function cyc(d) {
   }
 }
 
+/* Инженер: неподдерживаемое оружие не поднимается — превращается в апгрейд или боезапас */
+function engPickup(id) {
+  if (id === 'flame' && !P.engBurn) {
+    P.engBurn = true;
+    toast('Поджог: всё оружие поджигает — 6 урона за 3 сек', C.ember);
+    S.perk();
+    ring(P.x, P.y, 120, C.ember, .4);
+    first('engBurn', 'Инженер: Пекло переоборудовано — любой ствол поджигает', C.ember);
+    return;
+  }
+  if (!P.engZap && id !== 'flame') {
+    P.engZap = true;
+    toast('Молния: Оса бьёт цепью до 3 целей', C.volt);
+    S.perk();
+    ring(P.x, P.y, 120, C.volt, .4);
+    first('engZap', 'Инженер: разрядник на Осе — попадания бьют цепью', C.volt);
+    return;
+  }
+  let got = false;
+  for (const s of P.slots) {
+    if (s && s.am !== Infinity) {
+      s.am = Math.min(WP[s.id].am, s.am + Math.ceil(WP[s.id].am * .5));
+      got = true;
+    }
+  }
+  if (got) {
+    syncSlots(true);
+    toast('+50% боезапаса', C.amber);
+    S.ammo();
+  }
+}
+
 function giveW(id, am) {
+  if (P.cls === 'engineer' && (WP[id].t >= 3 || id === 'flame')) { engPickup(id); return; }
   if (!DISC[id]) {
     DISC[id] = 1;
     ST.set('disc', DISC);
@@ -2438,7 +2499,7 @@ function openPick() {
     b.addEventListener('click', () => addAmmo(dup));
     btns.appendChild(b);
   }
-  P.slots.map((_, j) => j).slice(1).forEach(i => {
+  P.slots.map((_, j) => j).slice(1, P.smax || 99).forEach(i => {
     const cur = P.slots[i];
     const cw = cur ? WP[cur.id] : null;
     const label = 'Слот ' + (i + 1) + ' · ' +
@@ -2546,7 +2607,7 @@ function skipPick() {
 }
 
 function choosePick(i) {
-  if (state !== 'pick' || !PICK || i < 1 || i >= P.slots.length) return;
+  if (state !== 'pick' || !PICK || i < 1 || i >= (P.smax || P.slots.length)) return;
   const id = PICK.id, old = P.slots[i];
   if (old) dropNear(old.id, old.am);
   P.slots[i] = { id, am: PICK.am };
@@ -2713,6 +2774,10 @@ function dash() {
   P.ifr = Math.max(P.ifr, .3);
   P.dcd = P.st.dcd;
   P.dshSeq = (P.dshSeq || 0) + 1;
+  if (P.cls === 'engineer' && Math.random() < .2) {
+    const hit = chainStrike(P.x, P.y, 5, 480, 300, 55 * P.st.dmg, C.volt);
+    if (hit) { S.zap(); first('edash', 'Инженер: рывок разряжается молнией — 1 из 5 рывков, до 5 целей', C.volt); }
+  }
   S.dash();
   shake(.12);
   for (let i = 0; i < 10; i++) {
@@ -3086,6 +3151,30 @@ function shoot() {
   const ax = P.x + Math.cos(P.aim) * (P.r + 10);
   const ay = P.y + Math.sin(P.aim) * (P.r + 10);
 
+  /* Пироман: Аннигилятор — Пекло стреляет огненными болтами как Гроза */
+  if (s.id === 'flame' && st.ann > 0) {
+    P.fcd = 1 / (8.5 * st.rate * (DB.shk > 0 ? .5 : 1));
+    const aa = P.aim + rnd(-.05, .05);
+    B.push({
+      x: ax, y: ay, px: ax, py: ay,
+      vx: Math.cos(aa) * 1480, vy: Math.sin(aa) * 1480,
+      dm: 26 * st.dmg * furyDm() * st.thD * masteryDm(s.id),
+      r: 5 * st.sz, l: .85, c: '#ff8c3a', t: 'ann',
+      pi: 1 + st.pi, bn: st.bn, kb: 130, ign: true,
+      hit: new Set(), boom: null, burst: null, frag: st.boom, grow: 0, thr: 0, wid: 'flame'
+    });
+    shots++;
+    if (s.am !== Infinity) { s.am--; if (s.am <= 0) empty(); }
+    light(ax, ay, 110, '#ff8c3a', .1);
+    spark(ax, ay, 4, '#ff8c3a', P.aim);
+    smoke(ax, ay, 1, '#4a2410');
+    P.vx -= Math.cos(P.aim) * 26;
+    P.vy -= Math.sin(P.aim) * 26;
+    shake(.05);
+    S.shot(w.s);
+    return;
+  }
+
   if (w.ty === 'lightning') {
     lightning(w, ax, ay);
   } else {
@@ -3116,6 +3205,7 @@ function shoot() {
         c: thr ? C.volt : w.col, t: w.ty || 'b',
         pi: pier, bn: st.bn, kb: w.kb, hom: w.hom ? 1 : 0, thr,
         ign: s.id === 'pistol' && st.ign > 0,
+        wid: s.id,
         hit: (pier > 0 || w.ty === 'flame') ? new Set() : null,
         boom: w.boom ? { r: w.boom.r * (s.id === 'rocket' ? st.rkR : 1), d: w.boom.d * st.dmg * (s.id === 'rocket' ? st.rkD : 1) } : null,
         burst: w.burst ? { r: w.burst.r, n: w.burst.n + st.bfN, d: w.burst.d * st.dmg * st.bfD } : null,
@@ -6402,12 +6492,11 @@ function backShield() {
 function drone() {
   drU++;
   const bonus = 10 + 5 * P.st.dop;
-  if (DR.length) {
-    const d = DR[0];
-    d.am += bonus;
-    d.fuse = -1;
-    toast('+' + bonus + ' патронов дрону · всего ' + d.am, C.ice);
-    ring(d.x, d.y, 60, C.ice, .3);
+  const dmax = P.cls === 'engineer' ? 2 : 1;
+  if (DR.length >= dmax) {
+    for (const d of DR) d.am += bonus;
+    toast('+' + bonus + ' патронов дронам · всего ' + DR.map(d => d.am).join(' + '), C.ice);
+    ring(DR[0].x, DR[0].y, 60, C.ice, .3);
     S.ammo();
     return;
   }
@@ -6416,10 +6505,10 @@ function drone() {
     am: DMAG, cd: 0, fuse: -1, rot: rnd(0, TAU), bob: rnd(0, TAU),
     scan: 0, tg: null, gt: null
   });
-  toast('Дрон в строю · магазин ' + DMAG, C.ice);
+  toast((DR.length > 1 ? 'Второй дрон в строю · магазин ' : 'Дрон в строю · магазин ') + DMAG, C.ice);
   ring(P.x, P.y, 110, C.ice, .4);
   S.dup();
-  first('dr', 'Дрон один. Пустой магазин — детонация', C.ice);
+  first('dr', P.cls === 'engineer' ? 'У Инженера два дрона. Пустой магазин — детонация' : 'Дрон один. Пустой магазин — детонация', C.ice);
 }
 
 function updDrones(dt) {
@@ -7003,7 +7092,7 @@ function updE(e, dt) {
 
   if (e.pb > 0) {
     e.pbt -= dt;
-    if (e.pbt <= 0) { e.pbt = .25; e.pb -= .25; dmgE(e, BURN_DPS * .25, rnd(0, TAU), 0, false); }
+    if (e.pbt <= 0) { e.pbt = .25; e.pb -= .25; dmgE(e, (e.pds || BURN_DPS) * .25, rnd(0, TAU), 0, false); }
   }
 
   /* горение врага от огнемёта игрока */
@@ -8841,6 +8930,28 @@ function updP(dt) {
   checkFury();
   if (P.fury > 0) P.fury = Math.max(0, P.fury - dt);
 
+  /* Пироман: Огненный пояс — враги рядом вспыхивают */
+  if (st.fbt > 0) {
+    P.beltT -= dt;
+    if (P.beltT <= 0) {
+      P.beltT = .5;
+      let hit = 0;
+      near(P.x, P.y, 130, e => {
+        if (e.dead || e.great) return;
+        e.pb = BURN_T; e.pbt = .25; e.pds = 10; hit++;
+      });
+      if (hit) {
+        light(P.x, P.y, 160, C.ember, .12);
+        ring(P.x, P.y, 130, C.ember, .25);
+        if (Math.random() < .6) {
+          const ba = rnd(0, TAU), br = rnd(30, 120);
+          Pt(P.x + Math.cos(ba) * br, P.y + Math.sin(ba) * br, rnd(-20, 20), -rnd(30, 90),
+            .5, rnd(2, 4), Math.random() < .5 ? C.ember : '#ffcf6b', 'f', { dg: .93 });
+        }
+      }
+    }
+  }
+
   DB.poi = Math.max(0, DB.poi - dt);
   DB.shk = Math.max(0, DB.shk - dt);
   DB.alien = Math.max(0, DB.alien - dt);
@@ -9251,9 +9362,13 @@ function updBullets(dt) {
         else if (b.boom) { explode(b.x, b.y, b.boom.r, b.boom.d, C.ember, false); dead = true; }
         else if (b.frag > 0) explode(b.x, b.y, 46, b.dm * .35, C.ember, false);
         if (b.t === 'flame' && !h.great) { h.burn = Math.max(h.burn, 1.6); h.bt = .1; }
-        if (b.ign && !h.great) { h.pb = BURN_T; h.pbt = .25; }
+        if (b.t === 'ann' && !h.great) { h.burn = Math.max(h.burn, 1.2); h.bt = .1; h.pb = BURN_T; h.pbt = .25; }
+        if (b.ign && !h.great) { h.pb = BURN_T; h.pbt = .25; h.pds = (P.cls === 'engineer' && P.engBurn) ? 10 : BURN_DPS; }
+        else if (!b.ally && P.cls === 'engineer' && P.engBurn && b.t !== 'flame' && b.t !== 'ann' && !h.great) { h.pb = BURN_T; h.pbt = .25; h.pds = 2; }
         if (b.thr) thunderArc(b.x, b.y, h, b.thr, dm, b.hit);
         dmgE(h, dm, dir, b.kb, crit, si);
+        if (!b.ally && b.wid === 'pistol' && P.cls === 'engineer' && P.engZap && !h.great)
+          chainStrike(b.x, b.y, 3, 420, 220, b.dm * .8, C.volt);
         spark(b.x, b.y, b.t === 'plasma' ? 6 : 3, b.c, dir + Math.PI);
         if (b.t === 'plasma') light(b.x, b.y, 70, b.c, .14);
         if (!b.hit) dead = true;
@@ -12470,7 +12585,7 @@ function syncHUD(dt) {
    30. ВЫБОР ПЕРКА И СВЕРХУРОВНИ
    ══════════════════════════════════════════════════════════════ */
 function availPerks() {
-  return PK.filter(p => (P.pk[p.i] || 0) < p.m && (!p.req || p.req()));
+  return PK.filter(p => (P.pk[p.i] || 0) < p.m && (!p.req || p.req()) && (!p.cls || p.cls === (P.cls || 'assault')));
 }
 
 function rollPerks(rich) {
@@ -12593,7 +12708,7 @@ function screens(id) {
 function reset() {
   RUNK = {};
   PUD = [];
-  if (P) P.muts = [];
+  if (P) { P.muts = []; P.engZap = false; P.engBurn = false; P.beltT = 0; P.smax = 0; }
   E = []; B = []; EB = []; PT = []; OR = []; PU = []; LT = []; TX = [];
   MK = []; GH = []; DR = []; TU = []; BM = []; AC = []; CQ = []; GT = []; MG = [];
   SP = []; GSL = []; FB = [];
@@ -12741,6 +12856,21 @@ function drawPUD() {
   }
 }
 
+/* Класс героя: стартовый набор и слоты */
+function applyClass() {
+  P.cls = set.cls || 'assault';
+  P.engZap = false;
+  P.engBurn = false;
+  P.beltT = 0;
+  if (P.cls === 'pyro') {
+    P.slots = [{ id: 'flame', am: WP.flame.am }, null];
+    P.smax = 2;
+  } else {
+    P.slots = [{ id: 'pistol', am: Infinity }, null, null];
+    P.smax = 3;
+  }
+}
+
 function startRun() {
   S.init();
   S.res();
@@ -12751,7 +12881,7 @@ function startRun() {
   P.st = base();
   P.hp = P.st.maxHp;
   P.dead = false;
-  P.slots = [{ id: 'pistol', am: Infinity }, null, null];
+  applyClass();
   P.sl = 0;
   P.lvl = 1;
   P.xp = 0;
@@ -12776,6 +12906,8 @@ function startRun() {
   S.int = 1;
   startWave(1);
   banner('КРИМСОН-7', 'авария · шлюзы открыты', C.lab);
+  banner('КЛАСС: ' + { assault: 'ШТУРМОВИК', pyro: 'ПИРОМАН', engineer: 'ИНЖЕНЕР' }[P.cls],
+    CLSDESC[P.cls], C.amber);
   /* сюжетный бриф генерала Валида: держится 15 с, щелчок — скрыть;
      в отладочных входах (?base) пригород не проходим — бриф пропускаем */
   if (location.search.indexOf('base') < 0 && location.search.indexOf('inner') < 0 &&
@@ -12901,7 +13033,7 @@ function startSurv(map) {
   P.st = base();
   P.hp = P.st.maxHp;
   P.dead = false;
-  P.slots = [{ id: 'pistol', am: Infinity }, null, null];
+  applyClass();
   P.sl = 0;
   P.lvl = 1;
   P.xp = 0;
@@ -12942,6 +13074,8 @@ function startSurv(map) {
   S.int = 1;
   startWave(1);
   banner('ВЫЖИВАНИЕ · ' + SURVN[map].toUpperCase(), 'волны без конца · воскрешений нет', C.hot);
+  banner('КЛАСС: ' + { assault: 'ШТУРМОВИК', pyro: 'ПИРОМАН', engineer: 'ИНЖЕНЕР' }[P.cls],
+    CLSDESC[P.cls], C.amber);
   commMsg('ГЕНЕРАЛ ВАЛИД · ЗАЩИЩЁННЫЙ КАНАЛ', [
     'Это уже не удержание периметра, стрелок — это последняя линия. Волны пойдут без конца и будут только злее.',
     'Воскрешений в этом режиме нет. Погиб один — держись до последнего!'
@@ -13208,6 +13342,9 @@ function syncSet() {
   document.querySelectorAll('#dSeg button,#dSeg2 button,#dSeg3 button').forEach(b =>
     b.classList.toggle('on', b.dataset.d === set.diff));
   $('dDesc').textContent = DIF[set.diff].d;
+  document.querySelectorAll('#cSeg button,#cSeg3 button').forEach(b =>
+    b.classList.toggle('on', b.dataset.c === set.cls));
+  if ($('cDesc')) $('cDesc').textContent = CLSDESC[set.cls];
   document.querySelectorAll('#sSeg button').forEach(b =>
     b.classList.toggle('on', +b.dataset.s === set.speed));
   $('vol').value = Math.round(set.vol * 100);
@@ -13226,6 +13363,15 @@ document.querySelectorAll('#dSeg button,#dSeg2 button,#dSeg3 button').forEach(b 
   b.addEventListener('click', () => {
     set.diff = b.dataset.d;
     ST.set('diff', set.diff);
+    syncSet();
+    S.init();
+    S.ammo();
+  }));
+
+document.querySelectorAll('#cSeg button,#cSeg3 button').forEach(b =>
+  b.addEventListener('click', () => {
+    set.cls = b.dataset.c;
+    ST.set('cls', set.cls);
     syncSet();
     S.init();
     S.ammo();
