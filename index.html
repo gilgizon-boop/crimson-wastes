@@ -692,7 +692,7 @@ html,body{height:100%}
       <div>
         <div class=kick>Объект КРИМСОН-7 · карантин прорван</div>
         <h1 class=title>Crimson<span>Wastes</span></h1>
-        <div style="opacity:.5;font-size:11px;letter-spacing:.6px;margin-top:6px">BUILD v48.3 · классы героев · «Пекло прототип 42»: у пиромана из лута — канистра +10%</div>
+        <div style="opacity:.5;font-size:11px;letter-spacing:.6px;margin-top:6px">BUILD v48.4 · классы героев · прототип 42 — сигнатура пиромана · перк «Огненный след»</div>
         <div class=drip></div>
         <div class="mobseg" id=dSeg3>
           <span class=lbl>Сложность</span>
@@ -1606,7 +1606,8 @@ const WP = {
   shotgun:   { n:'Кабан',    c:'Дробовик',        dmg:14,  rate:1.65, sp:.3,  pl:9, v:1020, r:3.7,am:60,       col:'#ffb703', s:'shotgun', kb:340, life:.42, pi:1,  t:1 },
   rifle:     { n:'Гроза',    c:'Автомат',         dmg:25,  rate:8.5,  sp:.05, pl:1, v:1480, r:4,  am:260,      col:'#ffd166', s:'rifle',   kb:130, life:.85, pi:1,  thr:7, t:2 },
   plasma:    { n:'Ион',      c:'Плазмаган',       dmg:40,  rate:5.4,  sp:.02, pl:1, v:800,  r:9,  am:160,      col:'#35c7ff', s:'plasma',  kb:150, life:1.2, pi:2,  ty:'plasma', t:2 },
-  flame:     { n:'Пекло прототип 42', c:'Огнемёт', dmg:10,  rate:24,   sp:.24, pl:1, v:594,  r:13, am:380,      col:'#ff6b1f', s:'flame',   kb:20,  life:.34, pi:99, ty:'flame',  t:2 },
+  flame:     { n:'Пекло',    c:'Огнемёт',         dmg:8,   rate:24,   sp:.24, pl:1, v:540,  r:13, am:380,      col:'#ff6b1f', s:'flame',   kb:20,  life:.34, pi:99, ty:'flame',  t:2 },
+  flame42:   { n:'Пекло прототип 42', c:'Огнемёт', dmg:10, rate:24,  sp:.24, pl:1, v:594,  r:13, am:380,      col:'#ff6b1f', s:'flame',   kb:20,  life:.34, pi:99, ty:'flame',  t:2 },
   rocket:    { n:'Молот',    c:'РПГ',             dmg:95,  rate:1,    sp:.02, pl:1, v:640,  r:8,  am:20,       col:'#ff9500', s:'rocket',  kb:260, life:1.6, pi:0,  ty:'rocket', boom:{r:135,d:85}, t:3 },
   minigun:   { n:'Свинец',   c:'Миниган',         dmg:13,  rate:15,   sp:.15, pl:1, v:1420, r:3.6,am:360,      col:'#ffe08a', s:'minigun', kb:90,  life:.75, pi:1,  spin:.55, t:3, heat:4 },
   rail:      { n:'Игла',     c:'Рельсотрон',      dmg:160, rate:1.2,  sp:0,   pl:1, v:3000, r:3,  am:28,       col:'#ff2e88', s:'rail',    kb:220, life:.5,  pi:99, ty:'rail',   t:3 },
@@ -1614,10 +1615,13 @@ const WP = {
   bfg99:     { n:'БФГ99',    c:'Суперпушка',      dmg:200, rate:.5,   sp:0,   pl:1, v:360,  r:22, am:5,        col:'#9ef01a', s:'bfg',     kb:300, life:2.6, pi:0,  ty:'bfg',    t:4, burst:{r:360,n:10,d:190} }
 };
 const WK = Object.keys(WP);
+/* «Пекло прототип 42» — сигнатурный ствол пиромана; обычное «Пекло» падает всем */
+const isFl = id => id === 'flame' || id === 'flame42';
+const hasFlW = () => hasW('flame') || hasW('flame42') || P.slots.some(s => s && isFl(s.id));
 
 function rollW(n) {
   const mt = n < 3 ? 1 : n < 6 ? 2 : n < 9 ? 3 : 4;
-  let p = WK.filter(k => WP[k].t > 0 && WP[k].t <= mt);
+  let p = WK.filter(k => k !== 'flame42' && WP[k].t > 0 && WP[k].t <= mt);
   if (p.some(k => WP[k].t === 4) && Math.random() > .16) p = p.filter(k => WP[k].t !== 4);
   return pk(p);
 }
@@ -1665,9 +1669,9 @@ const PK = [
   { i:'plong',  n:'Длинный ствол',         d:'Оса: +5% урона.',                                               c:C.hot,   ic:'dmg',   m:1, r:'Редкий',   w:6, f:s=>s.pdm+=.05 },
   { i:'pfire',  n:'Зажигательные патроны', d:'Пули «Осы» поджигают врага: 5 урона в секунду, 3 сек.',          c:C.ember, ic:'fire',  m:1, r:'Эпический', w:5, f:s=>s.ign+=1 },
   { i:'magma',  n:'Пекло: Магма',          d:'Огнемёт: держи гашетку 3 секунды без перерыва — на месте останется лужа магмы на 7 сек: жжёт уроном огнемёта и поджигает. Ур.2: лужа шире и живёт дольше.', c:C.ember, ic:'fire', m:2, r:'Эпический', w:5,
-    req:()=>hasW('flame'), f:s=>s.mg+=1 },
+    req:()=>hasFlW(), f:s=>s.mg+=1 },
   { i:'flThermo', n:'Пекло: Термопушка', d:'Огнемёт: струя огня вдвое тоньше, но дальность +50% и урон +20%. Пламя оставляет за собой лужи магмы. Ур.2: лужи шире и живут дольше.', c:C.ember, ic:'fire', m:2, r:'Эпический', w:5,
-    req:()=>hasW('flame'), f:(s,p)=>{ const L=p.pk.flThermo; if(L===1){ s.thS=.45; s.thL=1.5; s.thD=1.2; s.thM=1; } else s.thM=2; } },
+    req:()=>hasFlW(), f:(s,p)=>{ const L=p.pk.flThermo; if(L===1){ s.thS=.45; s.thL=1.5; s.thD=1.2; s.thM=1; } else s.thM=2; } },
   { i:'twin',   n:'Вторая Оса',          d:'Стрельба из двух стволов: пули Осы чередуются слева и справа, темп +50%.', c:C.amber, ic:'rate', m:1, r:'Эпический', w:4, f:s=>{ s.twin+=1; s.pfr+=.5; } },
   { i:'sgLong', n:'Кабан: длинный ствол',  d:'Дальность дроби Кабана +25%.',                                  c:C.ice,   ic:'dmg',  m:1, r:'Редкий',   w:6, f:s=>s.sgR+=.25 },
   { i:'sgPierce', n:'Гаусс дробовик',       d:'Гаусс патрон Кабана пробивает врагов насквозь: +3 пробития.', c:C.ice, ic:'pierce', m:1, r:'Эпический', w:4, f:s=>s.sgP+=3 },
@@ -1689,8 +1693,10 @@ const PK = [
     req:()=>hasW('bfg99'), f:s=>{ s.bfN+=2; s.bfD+=.15; } },
   { i:'fireBelt', n:'Огненный пояс', d:'Пироман: враги в радиусе 130 вокруг тебя вспыхивают — 10 урона в секунду, 3 сек.', c:C.ember, ic:'fire', m:1, r:'Эпический', w:5, cls:'pyro',
     f:s=>{ s.fbt += 1; } },
+  { i:'ftrail', n:'Огненный след', d:'Пироман: после рывка дорога за тобой горит 3 сек — 5 урона в секунду каждому, кто на неё ступил.', c:C.ember, ic:'fire', m:1, r:'Эпический', w:5, cls:'pyro',
+    f:s=>{ s.ftr += 1; } },
   { i:'annih', n:'Пекло: Аннигилятор', d:'Пироман, нужна Термопушка: Пекло стреляет бронебойными огненными болтами как Гроза — 26 урона, ~8.5 выстр/с, пробивает и поджигает.', c:C.ember, ic:'fire', m:1, r:'Легендарный', w:4, cls:'pyro',
-    req:()=>hasW('flame') && (P.pk.flThermo || 0) >= 1, f:s=>{ s.ann += 1; } },
+    req:()=>hasFlW() && (P.pk.flThermo || 0) >= 1, f:s=>{ s.ann += 1; } },
   { i:'exo1',  n:'Экзоскелет MK1', d:'+20 ХП, +10% скорости перемещения, +1 слот для оружия. Инженеру — +30 ХП.', c:C.amber, ic:'shield', m:1, r:'Эпический', w:4,
     f:(s,p)=>{ const eb = P.cls === 'engineer' ? 10 : 0; s.maxHp += 20 + eb; s.spd += .10; p.hp = Math.min(s.maxHp, p.hp + 20 + eb); p.slots.push(null); p.smax = p.slots.length; } },
   { i:'exo2',  n:'Экзоскелет MK2', d:'Элитный. 1 ур.: +30 ХП, +20% скорости. 2 ур.: +5 ХП. 3 ур.: +5 ХП, +5% скорости.', c:C.volt, ic:'shield', m:3, r:'Легендарный', w:2, elite:1,
@@ -1877,7 +1883,7 @@ function base() {
     dop:0, ddmg:0, fb:0, fd:0, dr:0, bp:0, mk2:0, td:0,
     pr:0, sr:0, rb:0, sp:0, gd:0, rr:0, fp:0, fury:0, dg:0, ia:0, pfr:1, pdm:1, ign:0, twin:0, sgR:1, sgP:0, mg:0,
     smS:1, smR:1, grN:0, grP:0, mgH:0, mgD:1, ioD:1, ioR:1, rkR:1, rkD:1, rlD:1, rlR:1, lnC:0, lnD:1, bfN:0, bfD:1,
-    thS:1, thL:1, thD:1, thM:0, fbt:0, ann:0
+    thS:1, thL:1, thD:1, thM:0, fbt:0, ann:0, ftr:0
   };
 }
 P.st = base();
@@ -2376,12 +2382,12 @@ function engPickup(id) {
 
 function giveW(id, am) {
   /* Пироман: «Пекло» из лута — канистра: +10% запаса бака, слот не занимает */
-  if (id === 'flame' && P.cls === 'pyro') {
-    const s = P.slots.find(q => q && q.id === 'flame');
+  if (isFl(id) && P.cls === 'pyro') {
+    const s = P.slots.find(q => q && isFl(q.id));
     if (s) {
-      if (s.am >= WP.flame.am) toast('Бак «Пекла» полон', C.ember);
+      if (s.am >= WP[s.id].am) toast('Бак «Пекла» полон', C.ember);
       else {
-        s.am = Math.min(WP.flame.am, s.am + Math.ceil(WP.flame.am * .1));
+        s.am = Math.min(WP[s.id].am, s.am + Math.ceil(WP[s.id].am * .1));
         syncSlots(true);
         toast('+10% запаса «Пекла»', C.ember);
         S.ammo();
@@ -2468,11 +2474,11 @@ function statsOf(id, am) {
   const w = WP[id], st = P.st, pis = id === 'pistol';
   const dmg = w.dmg * st.dmg * furyDm() * (pis ? st.pdm : 1) *
     (id === 'minigun' ? st.mgD : 1) * (id === 'plasma' ? st.ioD : 1) * (id === 'rail' ? st.rlD : 1) *
-    (id === 'flame' ? st.thD : 1) * masteryDm(id);
+    (isFl(id) ? st.thD : 1) * masteryDm(id);
   const rate = w.rate * st.rate * (pis ? st.pfr : 1) * (id === 'smg' ? st.smR : 1) * (id === 'rail' ? st.rlR : 1) * brMod(id).rate;
   const pl = w.pl + (w.ty === 'bfg' ? 0 : st.mu);
   const pi = w.pi + st.pi + (id === 'shotgun' ? st.sgP : 0);
-  const rng = Math.round(w.v * w.life * (id === 'shotgun' ? st.sgR : 1) * (id === 'flame' ? st.thL : 1));
+  const rng = Math.round(w.v * w.life * (id === 'shotgun' ? st.sgR : 1) * (isFl(id) ? st.thL : 1));
   return { dmg: Math.round(dmg), rate: +rate.toFixed(1), pl, pi, rng, am, dps: Math.round(dmg * rate * pl) };
 }
 
@@ -3180,7 +3186,7 @@ function shoot() {
   const ay = P.y + Math.sin(P.aim) * (P.r + 10);
 
   /* Пироман: Аннигилятор — Пекло стреляет огненными болтами как Гроза */
-  if (s.id === 'flame' && st.ann > 0) {
+  if (isFl(s.id) && st.ann > 0) {
     P.fcd = 1 / (8.5 * st.rate * (DB.shk > 0 ? .5 : 1));
     const aa = P.aim + rnd(-.05, .05);
     B.push({
@@ -3209,7 +3215,7 @@ function shoot() {
   } else {
     const pl = w.pl + (w.ty === 'bfg' ? 0 : st.mu);
     const pier = w.pi + st.pi + (s.id === 'shotgun' ? st.sgP : 0);
-    const sp = w.sp * (pl > 1 ? 1 : .7) * (s.id === 'smg' ? st.smS : 1) * (s.id === 'flame' ? st.thS : 1) *
+    const sp = w.sp * (pl > 1 ? 1 : .7) * (s.id === 'smg' ? st.smS : 1) * (isFl(s.id) ? st.thS : 1) *
       brMod(s.id).sp + (w.spin ? (1 - P.spin) * .1 : 0);
     for (let i = 0; i < pl; i++) {
       const off = pl > 1 ? (i - (pl - 1) / 2) * .055 : 0;
@@ -3226,11 +3232,11 @@ function shoot() {
         vx: Math.cos(a) * v, vy: Math.sin(a) * v,
         dm: w.dmg * st.dmg * furyDm() * (s.id === 'pistol' ? st.pdm : 1) *
           (s.id === 'minigun' ? st.mgD : 1) * (s.id === 'plasma' ? st.ioD : 1) *
-          (s.id === 'rail' ? st.rlD : 1) * (s.id === 'flame' ? st.thD : 1) * masteryDm(s.id),
-        r: w.r * st.sz * (w.ty === 'flame' ? rnd(.7, 1.2) * (s.id === 'flame' && st.thM > 0 ? .62 : 1) : 1) *
+          (s.id === 'rail' ? st.rlD : 1) * (isFl(s.id) ? st.thD : 1) * masteryDm(s.id),
+        r: w.r * st.sz * (w.ty === 'flame' ? rnd(.7, 1.2) * (isFl(s.id) && st.thM > 0 ? .62 : 1) : 1) *
           (s.id === 'plasma' ? st.ioR : 1) * (thr ? 1.6 : 1),
         l: w.life * (w.ty === 'flame' ? rnd(.8, 1.2) : 1) * (s.id === 'shotgun' ? st.sgR : 1) *
-          (s.id === 'flame' ? st.thL : 1),
+          (isFl(s.id) ? st.thL : 1),
         c: thr ? C.volt : w.col, t: w.ty || 'b',
         pi: pier, bn: st.bn, kb: w.kb, hom: w.hom ? 1 : 0, thr,
         ign: s.id === 'pistol' && st.ign > 0,
@@ -3239,7 +3245,7 @@ function shoot() {
         boom: w.boom ? { r: w.boom.r * (s.id === 'rocket' ? st.rkR : 1), d: w.boom.d * st.dmg * (s.id === 'rocket' ? st.rkD : 1) } : null,
         burst: w.burst ? { r: w.burst.r, n: w.burst.n + st.bfN, d: w.burst.d * st.dmg * st.bfD } : null,
         frag: w.ty === 'bfg' ? 0 : st.boom,
-        grow: w.ty === 'flame' ? 2.4 * (s.id === 'flame' && st.thM > 0 ? .45 : 1) : 0
+        grow: w.ty === 'flame' ? 2.4 * (isFl(s.id) && st.thM > 0 ? .45 : 1) : 0
       });
       shots++;
     }
@@ -3375,10 +3381,10 @@ function empty() {
   const s = P.slots[P.sl];
   if (!s || s.id === 'pistol') return;
   /* Пироман: «Пекло» не выбрасывается — бак заправляется сам */
-  if (s.id === 'flame' && P.cls === 'pyro') {
+  if (isFl(s.id) && P.cls === 'pyro') {
     if (!P.flEmpty) {
       P.flEmpty = true;
-      toast(WP.flame.n + ': топливо кончилось — бак заправляется', C.ember);
+      toast(WP[s.id].n + ': топливо кончилось — бак заправляется', C.ember);
       first('flRegen', 'Пекло: 6 секунд без огня — и бак снова полон', C.ember);
     }
     syncSlots(true);
@@ -8425,7 +8431,7 @@ function magmaPool(x, y) {
   const r = MGP.rad * Math.pow(MGP.radMul, lv - 1);
   const l = MGP.dur + (lv - 1) * MGP.durAdd;
   MG.push({ x: cl(x, 40, AR.w - 40), y: cl(y, 40, AR.h - 40), r, l, ml: l, t: 0, ph: rnd(0, TAU) });
-  if (MG.length > 8) MG.shift();
+  if (MG.length > 20) MG.shift();
   light(x, y, r * 3, C.ember, .5);
   first('magma', 'Пекло-Магма: лужа жжёт тварей уроном огнемёта', C.ember);
 }
@@ -8439,9 +8445,17 @@ function thermoPool(x, y) {
   const r = MGP.rad * .55 * (lv > 1 ? 1.4 : 1);
   const l = 4.5 + (lv > 1 ? 3 : 0);
   MG.push({ x: cl(x, 40, AR.w - 40), y: cl(y, 40, AR.h - 40), r, l, ml: l, t: 0, ph: rnd(0, TAU) });
-  if (MG.length > 8) MG.shift();
+  if (MG.length > 20) MG.shift();
   light(x, y, r * 3, C.ember, .4);
   first('thermo', 'Термопушка: пламя оставляет лужи магмы', C.ember);
+}
+
+/* перк пиромана «Огненный след»: за рывком дорога горит 3 сек, 5 урона/сек */
+function fireTrailPool(x, y) {
+  MG.push({ x: cl(x, 40, AR.w - 40), y: cl(y, 40, AR.h - 40), r: 24, l: 3, ml: 3, t: 0, ph: rnd(0, TAU), dps: 5, tk: .2 });
+  if (MG.length > 20) MG.shift();
+  light(x, y, 90, C.ember, .35);
+  first('ftrail', 'Огненный след: дорога за рывком горит — 5 урона в секунду', C.ember);
 }
 
 function updMagma(dt) {
@@ -8461,8 +8475,8 @@ function updMagma(dt) {
     }
     p.t -= dt;
     if (p.t > 0) continue;
-    p.t = MGP.tick;
-    const dm = MGP.dmg * P.st.dmg;
+    p.t = p.tk || MGP.tick;
+    const dm = (p.dps || MGP.dmg) * P.st.dmg;
     for (const e of E) {
       if (e.dead) continue;
       const rr = e.r + p.r * .88;
@@ -9393,12 +9407,18 @@ function updP(dt) {
     } else P.flT = 0;
   }
 
+  /* Пироман, перк «Огненный след»: за рывком остаётся горящая дорога */
+  if (P.st.ftr > 0 && P.dt > 0) {
+    P.ftrT = (P.ftrT || 0) - dt;
+    if (P.ftrT <= 0) { P.ftrT = .035; fireTrailPool(P.x, P.y); }
+  } else P.ftrT = 0;
+
   /* Пироман: бак «Пекла» сам заправляется — 6 секунд без огня → полный магазин */
   P.flIdle = (P.flIdle || 0) + dt;
   if (P.cls === 'pyro' && P.flIdle >= .6) {
     for (const s of P.slots) {
-      if (s && s.id === 'flame' && s.am < WP.flame.am) {
-        s.am = Math.min(WP.flame.am, s.am + WP.flame.am * dt / 6);
+      if (s && isFl(s.id) && s.am < WP[s.id].am) {
+        s.am = Math.min(WP[s.id].am, s.am + WP[s.id].am * dt / 6);
         if (s.am > 0) P.flEmpty = false;
       }
     }
@@ -12495,7 +12515,7 @@ function syncSlots(force) {
       d.querySelector('.cl').textContent = w.c;
       d.querySelector('.am').textContent = (s.am === Infinity ? '∞' : Math.floor(s.am)) +
         (w.heat ? (P.jam > 0 ? ' · ПЕРЕГРЕВ' : ' · жар ' + Math.round((P.hot || 0) / (w.heat / (P.st.mgH > 0 ? .8 : 1)) * 100) + '%') : '') +
-        (P.cls === 'pyro' && s.id === 'flame' && s.am < w.am ? ' · заправка ' + Math.round(s.am / w.am * 100) + '%' : '');
+        (P.cls === 'pyro' && isFl(s.id) && s.am < w.am ? ' · заправка ' + Math.round(s.am / w.am * 100) + '%' : '');
       d.querySelector('.am').style.color = w.col;
       d.querySelector('.ab i').style.transform = 'scaleX(' + (s.am === Infinity ? 1 : s.am / w.am) + ')';
       d.querySelector('.ab i').style.background = w.col;
@@ -12930,7 +12950,7 @@ function screens(id) {
 function reset() {
   RUNK = {};
   PUD = [];
-  if (P) { P.muts = []; P.engZap = false; P.engBurn = false; P.beltT = 0; P.smax = 0; P.flIdle = 0; P.flEmpty = false; }
+  if (P) { P.muts = []; P.engZap = false; P.engBurn = false; P.beltT = 0; P.smax = 0; P.flIdle = 0; P.flEmpty = false; P.ftrT = 0; }
   E = []; B = []; EB = []; PT = []; OR = []; PU = []; LT = []; TX = [];
   MK = []; GH = []; DR = []; TU = []; BM = []; AC = []; CQ = []; GT = []; MG = [];
   SP = []; GSL = []; FB = [];
@@ -13085,7 +13105,7 @@ function applyClass() {
   P.engBurn = false;
   P.beltT = 0;
   if (P.cls === 'pyro') {
-    P.slots = [{ id: 'flame', am: WP.flame.am }, null];
+    P.slots = [{ id: 'flame42', am: WP.flame42.am }, null];
     P.smax = 2;
   } else {
     P.slots = [{ id: 'pistol', am: Infinity }, null, null];
@@ -13499,6 +13519,7 @@ const WUP = {
   bfg99: { n: 'Апгрейды «БФГ99»',
     d: 'Плазменный реактор: +2 луча в детонации (10 → 12) и +15% урона лучей' }
 };
+WUP.flame42 = WUP.flame;
 
 function weaponProgress(id) {
   const xp = MAST[id] || 0, L = masteryLvl(id);
