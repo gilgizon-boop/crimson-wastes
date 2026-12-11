@@ -3086,7 +3086,9 @@ function die() {
 function stashDrop() {
   /* ВСЁ оружие падает на месте гибели; если герой погиб снова, не подобрав
      снаряжение, куча переносится на новое место и объединяется */
-  const cur = P.slots.map(s => s ? { id: s.id, am: s.am } : null);
+  /* фирменное «Пекло» пиромана не бросается — остаётся при герое */
+  const flIdx = P.cls === 'pyro' ? P.slots.findIndex(s => s && isFl(s.id)) : -1;
+  const cur = P.slots.map((s, i) => s && i !== flIdx ? { id: s.id, am: s.am } : null);
   const old = RES.drop ? RES.drop.slots : [];
   const n = Math.max(cur.length, old.length);
   const merged = new Array(n).fill(null);
@@ -3111,9 +3113,13 @@ function resurrect() {
   drafts = 0;
   ['draft', 'pick', 'mut'].forEach(id => { const el = $(id); if (el) el.classList.remove('on'); });
   if (state !== 'playing' && state !== 'brief') { $('pause').classList.remove('on'); state = 'playing'; }
-  /* оружие осталось на месте гибели — с собой только голый пистолет */
+  /* оружие осталось на месте гибели — с собой только голый пистолет;
+     фирменное «Пекло» пиромана не бросается и остаётся при герое */
+  const keepFl = P.cls === 'pyro' ? P.slots.find(s => s && isFl(s.id)) : null;
   P.slots = P.slots.map((s, i) => i === 0 ? { id: 'pistol', am: Infinity } : null);
-  P.sl = 0; P.spin = 0; P.jam = 0; P.hot = 0;
+  if (keepFl) P.slots[1] = { ...keepFl };
+  P.flIdle = 0; P.flEmpty = false;
+  P.sl = keepFl ? 1 : 0; P.spin = 0; P.jam = 0; P.hot = 0;
   const sp = P.spawn || { x: AR.w / 2, y: AR.h / 2 };
   P.x = sp.x; P.y = sp.y; P.vx = P.vy = 0; P.dt = 0; P.ddx = P.ddy = 0;
   P.ifr = 2.2; P.dcd = 1; P.fcd = .35; P.blk = 0;
@@ -3126,7 +3132,8 @@ function resurrect() {
     Pt(P.x, P.y, Math.cos(a) * rnd(90, 260), Math.sin(a) * rnd(90, 260), .7, rnd(2, 5), C.gold, 's');
   }
   shake(.5);
-  banner('ВОСКРЕСЕНИЕ', 'осталось ' + RES.left + ' · оружие лежит там, где ты погиб', C.gold);
+  if (P.cls === 'pyro') banner('ВОСКРЕСЕНИЕ', 'осталось ' + RES.left + ' · «Пекло» при тебе, остальное лежит там, где ты погиб', C.gold);
+  else banner('ВОСКРЕСЕНИЕ', 'осталось ' + RES.left + ' · оружие лежит там, где ты погиб', C.gold);
   first('res1', 'Золотая стрелка укажет путь к брошенному снаряжению', C.gold);
   try { S.pick(); } catch (err) { reportErr(err); }
 }
@@ -3135,6 +3142,12 @@ function grabDrop() {
   if (!RES.drop) return;
   const sl = RES.drop.slots.map(s => s ? { id: s.id, am: s.am } : null);
   if (!sl[0]) sl[0] = { id: 'pistol', am: Infinity };
+  /* «Пекло» пиромана не лежит в куче — вернуть его в снаряжение при подборе */
+  const keepFl = P.cls === 'pyro' ? P.slots.find(s => s && isFl(s.id)) : null;
+  if (keepFl && !sl.some(x => x && isFl(x.id))) {
+    const fi = sl.findIndex((x, j) => j > 0 && !x);
+    if (fi < 0) sl.push({ ...keepFl }); else sl[fi] = { ...keepFl };
+  }
   P.slots = sl;
   P.sl = sl[1] ? 1 : 0;
   RES.drop = null;
