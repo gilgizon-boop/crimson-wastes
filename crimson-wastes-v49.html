@@ -1665,12 +1665,12 @@ const PK = [
   { i:'fireproof', n:'Огнеупорный',        d:'Горение слабее на 1 HP/с за уровень: 5 → 4 → 3 → 2 HP/с.',                 c:C.ember, ic:'fire',   m:3, r:'Редкий',     w:6,   f:s=>s.fp+=1 },
   { i:'fury',      n:'Ярость',             d:'Ниже 50% HP — ярость на 10 сек: +25% скорости и +5% урона. Ур.2: +30% и +10%. В ярости вампиризм не лечит.', c:C.hot, ic:'fury', m:2, r:'Редкий', w:6, f:s=>s.fury+=1 },
   { i:'nimble',    n:'Вертлявый',          d:'1 из 8 шанс увернуться от пуль, яда и паутины врага. Уворот полностью отменяет урон и эффект.', c:C.acid, ic:'dodge', m:1, r:'Эпический', w:4, f:s=>s.dg+=1 },
-  { i:'pmag',  n:'Улучшенный магазин',  d:'Оса: +15% скорострельности.',                                   c:C.amber, ic:'rate',  m:1, r:'Редкий',   w:6, f:s=>s.pfr+=.15 },
-  { i:'plong',  n:'Длинный ствол',         d:'Оса: +5% урона.',                                               c:C.hot,   ic:'dmg',   m:1, r:'Редкий',   w:6, f:s=>s.pdm+=.05 },
+  { i:'pmag',  n:'Улучшенный магазин',  d:'Оса: +15% скорострельности.',                                   c:C.amber, ic:'rate',  m:1, r:'Редкий',   w:6, noc:'pyro', f:s=>s.pfr+=.15 },
+  { i:'plong',  n:'Длинный ствол',         d:'Оса: +5% урона.',                                               c:C.hot,   ic:'dmg',   m:1, r:'Редкий',   w:6, noc:'pyro', f:s=>s.pdm+=.05 },
   { i:'pfire',  n:'Зажигательные патроны', d:'Пули «Осы» поджигают врага: 5 урона в секунду, 3 сек.',          c:C.ember, ic:'fire',  m:1, r:'Эпический', w:5, noc:'pyro', f:s=>s.ign+=1 },
   { i:'magma',  n:'Пекло: Магма',          d:'Огнемёт: держи гашетку 3 секунды без перерыва — на месте останется лужа магмы на 7 сек: жжёт уроном огнемёта и поджигает. Ур.2: лужа шире и живёт дольше.', c:C.ember, ic:'fire', m:2, r:'Эпический', w:5,
     req:()=>hasFlW(), f:s=>s.mg+=1 },
-  { i:'flThermo', n:'Пекло: Термопушка', d:'Огнемёт: дальность струи +30%. Ур.2: ещё +30% дальности.', c:C.ember, ic:'fire', m:2, r:'Эпический', w:5,
+  { i:'flThermo', n:'Пекло: Термопушка', d:'Огнемёт: дальность струи +30%. Ур.2: ещё +30% дальности. Пироману чаще выпадает в начале забега.', c:C.ember, ic:'fire', m:2, r:'Эпический', w:5,
     req:()=>hasFlW(), f:(s,p)=>{ const L=p.pk.flThermo; s.thL = L >= 2 ? 1.6 : 1.3; } },
   { i:'twin',   n:'Вторая Оса',          d:'Стрельба из двух стволов: пули Осы чередуются слева и справа, темп +50%.', c:C.amber, ic:'rate', m:1, r:'Эпический', w:4, noc:'pyro', f:s=>{ s.twin+=1; s.pfr+=.5; } },
   { i:'sgLong', n:'Кабан: длинный ствол',  d:'Дальность дроби Кабана +25%.',                                  c:C.ice,   ic:'dmg',  m:1, r:'Редкий',   w:6, f:s=>s.sgR+=.25 },
@@ -3086,7 +3086,9 @@ function die() {
 function stashDrop() {
   /* ВСЁ оружие падает на месте гибели; если герой погиб снова, не подобрав
      снаряжение, куча переносится на новое место и объединяется */
-  const cur = P.slots.map(s => s ? { id: s.id, am: s.am } : null);
+  /* фирменное «Пекло» пиромана не бросается — остаётся при герое */
+  const flIdx = P.cls === 'pyro' ? P.slots.findIndex(s => s && isFl(s.id)) : -1;
+  const cur = P.slots.map((s, i) => s && i !== flIdx ? { id: s.id, am: s.am } : null);
   const old = RES.drop ? RES.drop.slots : [];
   const n = Math.max(cur.length, old.length);
   const merged = new Array(n).fill(null);
@@ -3111,9 +3113,13 @@ function resurrect() {
   drafts = 0;
   ['draft', 'pick', 'mut'].forEach(id => { const el = $(id); if (el) el.classList.remove('on'); });
   if (state !== 'playing' && state !== 'brief') { $('pause').classList.remove('on'); state = 'playing'; }
-  /* оружие осталось на месте гибели — с собой только голый пистолет */
+  /* оружие осталось на месте гибели — с собой только голый пистолет;
+     фирменное «Пекло» пиромана не бросается и остаётся при герое */
+  const keepFl = P.cls === 'pyro' ? P.slots.find(s => s && isFl(s.id)) : null;
   P.slots = P.slots.map((s, i) => i === 0 ? { id: 'pistol', am: Infinity } : null);
-  P.sl = 0; P.spin = 0; P.jam = 0; P.hot = 0;
+  if (keepFl) P.slots[1] = { ...keepFl };
+  P.flIdle = 0; P.flEmpty = false;
+  P.sl = keepFl ? 1 : 0; P.spin = 0; P.jam = 0; P.hot = 0;
   const sp = P.spawn || { x: AR.w / 2, y: AR.h / 2 };
   P.x = sp.x; P.y = sp.y; P.vx = P.vy = 0; P.dt = 0; P.ddx = P.ddy = 0;
   P.ifr = 2.2; P.dcd = 1; P.fcd = .35; P.blk = 0;
@@ -3126,7 +3132,8 @@ function resurrect() {
     Pt(P.x, P.y, Math.cos(a) * rnd(90, 260), Math.sin(a) * rnd(90, 260), .7, rnd(2, 5), C.gold, 's');
   }
   shake(.5);
-  banner('ВОСКРЕСЕНИЕ', 'осталось ' + RES.left + ' · оружие лежит там, где ты погиб', C.gold);
+  if (P.cls === 'pyro') banner('ВОСКРЕСЕНИЕ', 'осталось ' + RES.left + ' · «Пекло» при тебе, остальное лежит там, где ты погиб', C.gold);
+  else banner('ВОСКРЕСЕНИЕ', 'осталось ' + RES.left + ' · оружие лежит там, где ты погиб', C.gold);
   first('res1', 'Золотая стрелка укажет путь к брошенному снаряжению', C.gold);
   try { S.pick(); } catch (err) { reportErr(err); }
 }
@@ -3135,6 +3142,12 @@ function grabDrop() {
   if (!RES.drop) return;
   const sl = RES.drop.slots.map(s => s ? { id: s.id, am: s.am } : null);
   if (!sl[0]) sl[0] = { id: 'pistol', am: Infinity };
+  /* «Пекло» пиромана не лежит в куче — вернуть его в снаряжение при подборе */
+  const keepFl = P.cls === 'pyro' ? P.slots.find(s => s && isFl(s.id)) : null;
+  if (keepFl && !sl.some(x => x && isFl(x.id))) {
+    const fi = sl.findIndex((x, j) => j > 0 && !x);
+    if (fi < 0) sl.push({ ...keepFl }); else sl[fi] = { ...keepFl };
+  }
   P.slots = sl;
   P.sl = sl[1] ? 1 : 0;
   RES.drop = null;
@@ -12831,7 +12844,9 @@ function availPerks() {
 
 function rollPerks(rich) {
   const out = [], pool = availPerks();
-  const wt = p => p.w * (rich && p.r !== 'Обычный' ? 2.4 : 1);
+  /* Термопушка пироману нужнее всего в начале забега — до 6 ур. вес x4 */
+  const wt = p => p.w * (rich && p.r !== 'Обычный' ? 2.4 : 1) *
+    (p.i === 'flThermo' && (P.cls || '') === 'pyro' && P.lvl <= 6 ? 4 : 1);
   while (out.length < 3 && pool.length) {
     let t = 0;
     for (const p of pool) t += wt(p);
