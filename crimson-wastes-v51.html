@@ -696,7 +696,7 @@ html,body{height:100%}
       <div>
         <div class=kick>Объект КРИМСОН-7 · карантин прорван</div>
         <h1 class=title>Crimson<span>Wastes</span></h1>
-        <div style="opacity:.5;font-size:11px;letter-spacing:.6px;margin-top:6px">BUILD v50.1 · элитные аффиксы с 5-й волны: «Горящий» · «Стужа» · «Хамелеон» · грейды забега S/A/B/C · «Пекло» пиромана переживает смерть · Термопушка чаще в начале</div>
+        <div style="opacity:.5;font-size:11px;letter-spacing:.6px;margin-top:6px">BUILD v51 · NG+: продолжение кампании с героем, враги и очки растут с каждым кольцом · элитные аффиксы с 5-й волны · грейды S/A/B/C · «Пекло» пиромана переживает смерть</div>
         <div class=drip></div>
         <div class="mobseg" id=dSeg3>
           <span class=lbl>Сложность</span>
@@ -988,12 +988,14 @@ html,body{height:100%}
         <div class=stt><b id=wnLev>0</b><span class=lbl>Левиафанов</span></div>
         <div class=stt><b id=wnTime>00:00</b><span class=lbl>Время</span></div>
         <div class=stt><b id=wnLvl>1</b><span class=lbl>Уровень</span></div>
+        <div class=stt><b id=wnNg>—</b><span class=lbl>Кольцо</span></div>
       </div>
       <div class=oact>
+        <button class="btn primary big" id=bNg style="display:none;border-color:#9d4bff;color:#e6ccff;text-shadow:0 0 18px rgba(157,75,255,.55)">Продолжить NG+</button>
         <button class="btn primary big" id=bAgain3>Играть снова</button>
         <button class="btn ghost" id=bMenu4>В меню</button>
       </div>
-      <div class=ovHint>R или Enter — новая кампания</div>
+      <div class=ovHint id=wnHint>R или Enter — новая кампания</div>
     </div>
   </div>
 </div>
@@ -1828,6 +1830,7 @@ const TK = {
    3 — внутренность базы (волны 26–30),
    4 — лаборатория «КРИМСОН-ЗЕТ» (финал: реактор, трубы, побег) */
 let LOC = 1;
+let NG = 0, NGHERO = null;
 const LOCN = { 1: 'ПРИГОРОД КРИМСОН-7', 2: 'ВОРОТА ВОЕННОЙ БАЗЫ', 3: 'ВНУТРЕННОСТЬ ВОЕННОЙ БАЗЫ', 4: 'ЛАБОРАТОРИЯ «КРИМСОН-ЗЕТ»', 5: 'БУНКЕР УЧЁНОГО' };
 const BASE = {
   wx: 2570,          /* линия стены */
@@ -1983,6 +1986,7 @@ addEventListener('keydown', e => {
     return;
   }
   if (state === 'gameover') {
+    if (k === 'n' && $('win').classList.contains('on')) { startNG(); return; }
     if (k === 'r' || k === 'enter' || k === ' ') { restartSame(); return; }
   }
   if (state === 'menu' && (k === 'enter' || k === ' ')) {
@@ -3479,7 +3483,7 @@ function killE(e, dir) {
   if (!e.amb) W.kl++;
   if (e.zom) zK++;
   const fz = isFrz(e), mu = cmb();
-  score += Math.round(e.sc * mu * DIF[set.diff].sc * (fz ? 1.15 : 1));
+  score += Math.round(e.sc * mu * DIF[set.diff].sc * (fz ? 1.15 : 1) * (1 + NG * .5));
   combo++;
   comboT = 3.4;
   bestC = Math.max(bestC, combo);
@@ -6504,6 +6508,17 @@ function drawFin() {
   cx.fillRect(0, h - bar, w, bar);
 }
 
+/* NG+: новый круг кампании с сохранением героя */
+function startNG() {
+  if (state !== 'gameover') return;
+  NGHERO = {
+    cls: P.cls, slots: P.slots, smax: P.smax, sl: P.sl,
+    st: P.st, lvl: P.lvl, xp: P.xp, need: P.need, pk: P.pk, over: P.over || 0
+  };
+  NG++;
+  startRun(true);
+}
+
 function gameWin() {
   if (state === 'gameover') return;
   state = 'gameover';
@@ -6527,6 +6542,11 @@ function gameWin() {
     $('wnLev').textContent = lvK;
     $('wnTime').textContent = fmt(runT);
     $('wnLvl').textContent = P.lvl;
+    $('wnNg').textContent = NG > 0 ? 'NG+' + NG : '—';
+    const nb = $('bNg');
+    nb.style.display = '';
+    nb.textContent = 'Продолжить NG+' + (NG + 1) + ' · очки ×' + (1 + (NG + 1) * .5).toFixed(1);
+    $('wnHint').textContent = 'R — новая кампания · N — продолжить NG+';
     showGrade('wn', true);
   } catch (err) { reportErr(err); }
   S.perk();
@@ -6978,13 +6998,13 @@ function spawn(ty, x, y, o) {
   const t = ET[ty];
   if (!t) return null;
   const d = DIF[set.diff];
-  const hs = (o.hs || (1 + (W.n - 1) * .115)) * d.hp;
+  const hs = (o.hs || (1 + (W.n - 1) * .115)) * d.hp * (1 + NG * .55);
   const gen = o.gen || 1;
 
   const e = {
     id: eid++, ty, x, y, vx: 0, vy: 0, gen, vr: eid % 3, lin: o.lin || 0,
     r: o.r || t.r, hp: o.hp || t.hp * hs, mhp: o.hp || t.hp * hs,
-    sp: (o.sp || t.sp) * d.spd * rnd(.94, 1.06), dm: t.dm,
+    sp: (o.sp || t.sp) * d.spd * rnd(.94, 1.06), dm: t.dm * (1 + NG * .3),
     sc: o.sc || Math.round(t.sc * Math.pow(.66, gen - 1)),
     xp: o.xp || Math.max(1, Math.round(t.xp * Math.pow(.7, gen - 1))),
     c: t.c, dk: t.dk, ey: t.ey,
@@ -7057,7 +7077,7 @@ function spawn(ty, x, y, o) {
   }
 
   if (e.great) {
-    const per = (200 + W.n * 28) * d.hp;
+    const per = (200 + W.n * 28) * d.hp * (1 + NG * .55);
     e.secs = [];
     for (let i = 0; i < 10; i++) {
       e.secs.push({
@@ -7083,7 +7103,7 @@ function spawn(ty, x, y, o) {
   }
 
   if (ty === 'boss') {
-    e.hp = e.mhp = (900 + W.n * 260) * d.hp;
+    e.hp = e.mhp = (900 + W.n * 260) * d.hp * (1 + NG * .55);
     W.boss = e;
     $('bossB').classList.add('on');
     $('bossB').classList.remove('great');
@@ -7096,7 +7116,7 @@ function spawn(ty, x, y, o) {
 
   if (ty === 'superboss') {
     /* бафф Левиафана: у ворот военной базы (волны 16+) — 15000 HP */
-    e.hp = e.mhp = (W.n >= 16 ? 15000 : (900 + W.n * 260) * 3) * d.hp;
+    e.hp = e.mhp = (W.n >= 16 ? 15000 : (900 + W.n * 260) * 3) * d.hp * (1 + NG * .55);
     e.r = ET.boss.r * 3;
     W.sup = e;
     $('superB').classList.add('on');
@@ -13205,28 +13225,47 @@ function applyClass() {
   }
 }
 
-function startRun() {
+function startRun(keep) {
   S.init();
   S.res();
   reset();
   P.x = AR.w / 2;
   P.y = AR.h / 2;
   P.vx = P.vy = 0;
-  P.st = base();
-  P.hp = P.st.maxHp;
-  P.dead = false;
-  applyClass();
-  P.sl = 0;
-  P.lvl = 1;
-  P.xp = 0;
-  P.need = 24;
-  P.pk = {};
+  const ngKeep = keep === true && NGHERO;
+  if (ngKeep) {
+    /* NG+: герой переносится целиком — класс, стволы, перки, статы, уровень */
+    const h = NGHERO;
+    P.cls = h.cls;
+    P.slots = h.slots;
+    P.smax = h.smax;
+    P.sl = h.sl;
+    P.st = h.st;
+    P.lvl = h.lvl;
+    P.xp = h.xp;
+    P.need = h.need;
+    P.pk = h.pk;
+    P.over = h.over;
+    P.hp = P.st.maxHp;
+    P.dead = false;
+  } else {
+    NG = 0;
+    P.st = base();
+    P.hp = P.st.maxHp;
+    P.dead = false;
+    applyClass();
+    P.sl = 0;
+    P.lvl = 1;
+    P.xp = 0;
+    P.need = 24;
+    P.pk = {};
+  }
   P.fcd = 0; P.dcd = 0; P.dt = 0; P.ifr = 1;
   P.spawn = { x: P.x, y: P.y };
   RES.max = RESN[set.diff] || 3;
   RES.left = RES.max;
   RES.drop = null;
-  P.spin = 0; P.hurt = 0; P.bpc = 10;
+  P.spin = 0; P.hurt = 0; P.bpc = ngKeep ? bpi() : 10;
   cam.x = P.x - VW / cam.z / 2;
   cam.y = P.y - VH / cam.z / 2;
   syncPerks();
@@ -13239,12 +13278,17 @@ function startRun() {
   state = 'playing';
   S.int = 1;
   startWave(1);
-  banner('КРИМСОН-7', 'авария · шлюзы открыты', C.lab);
+  if (NG > 0) {
+    banner('КОЛЬЦО ' + (NG + 1) + ' · NG+' + NG,
+      'враги: HP ×' + (1 + NG * .55).toFixed(2) + ' · урон ×' + (1 + NG * .3).toFixed(2) + ' · очки ×' + (1 + NG * .5).toFixed(1), C.vamp);
+  } else {
+    banner('КРИМСОН-7', 'авария · шлюзы открыты', C.lab);
+  }
   banner('КЛАСС: ' + { assault: 'ШТУРМОВИК', pyro: 'ПИРОМАН', engineer: 'ИНЖЕНЕР' }[P.cls],
     CLSDESC[P.cls], C.amber);
   /* сюжетный бриф генерала Валида: держится 15 с, щелчок — скрыть;
      в отладочных входах (?base) пригород не проходим — бриф пропускаем */
-  if (location.search.indexOf('base') < 0 && location.search.indexOf('inner') < 0 &&
+  if (NG === 0 && location.search.indexOf('base') < 0 && location.search.indexOf('inner') < 0 &&
       location.search.indexOf('lab') < 0) {
     commMsg('ГЕНЕРАЛ ВАЛИД · ЗАЩИЩЁННЫЙ КАНАЛ', [
       'Слушай меня, стрелок. Ты в пригороде военного городка КРИМСОН-7 — шоссе на запад выведет тебя к нашей военной базе.',
@@ -13805,6 +13849,7 @@ $('bBack3').addEventListener('click', () => screens('menu'));
 $('bBack').addEventListener('click', () => screens(uiFrom));
 $('bRestart').addEventListener('click', startRun);
 $('bAgain').addEventListener('click', restartSame);
+$('bNg').addEventListener('click', startNG);
 $('bAgain3').addEventListener('click', startRun);
 $('bSurv').addEventListener('click', openSurv);
 $('bSurvBack').addEventListener('click', () => screens('menu'));
