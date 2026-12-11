@@ -413,6 +413,10 @@ select{width:100%;font-family:var(--D);font-size:14px;letter-spacing:.1em;paddin
 #ovS{font-size:12.5px;color:var(--ash);letter-spacing:.14em;font-family:var(--D);text-transform:uppercase;margin-top:6px;line-height:1.7}
 #nrec{display:none;margin:14px auto 0;font-family:var(--D);font-size:15px;letter-spacing:.24em;color:#0d0a02;background:linear-gradient(90deg,var(--amber),#ffe08a);padding:6px 18px;width:max-content;text-transform:uppercase;box-shadow:0 0 30px rgba(255,183,3,.55);animation:rc 1.1s ease-in-out infinite}
 #nrec.on{display:block}
+.gradebox{display:flex;gap:18px;align-items:center;margin:16px auto 2px;padding:10px 20px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.28);width:max-content;max-width:92%}
+.gradebox>b{font-family:var(--D);font-size:46px;line-height:1;min-width:56px;text-align:center}
+.gradebox .grows{font-size:11px;letter-spacing:.08em;color:var(--ash);text-align:left;line-height:1.7;white-space:nowrap}
+.gradebox .grows b{font-size:11px;font-family:inherit;color:var(--fg)}
 @keyframes rc{50%{transform:scale(1.05)}}
 .sg{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin:20px 0}
 .stt{padding:11px 8px;background:rgba(8,3,5,.6);border:1px solid rgba(255,45,63,.18)}
@@ -692,7 +696,7 @@ html,body{height:100%}
       <div>
         <div class=kick>Объект КРИМСОН-7 · карантин прорван</div>
         <h1 class=title>Crimson<span>Wastes</span></h1>
-        <div style="opacity:.5;font-size:11px;letter-spacing:.6px;margin-top:6px">BUILD v49 · все правки: Аннигилятор удалён, Термопушка = +30% дальности, фикс ложного рестарта в окне смерти</div>
+        <div style="opacity:.5;font-size:11px;letter-spacing:.6px;margin-top:6px">BUILD v50 · грейды забега S/A/B/C со сводкой (точность · убийства · шлюзы · время · воскрешения) · «Пекло» пиромана переживает смерть · Термопушка чаще в начале</div>
         <div class=drip></div>
         <div class="mobseg" id=dSeg3>
           <span class=lbl>Сложность</span>
@@ -953,6 +957,7 @@ html,body{height:100%}
       <h2 id=ovT>Ты пал</h2>
       <div id=ovS>Пустошь забрала ещё одного</div>
       <div id=nrec>Новый рекорд</div>
+      <div class=gradebox id=ovGrade style="display:none"><b id=ovGr>-</b><div class=grows id=ovGrD></div></div>
       <div class=sg>
         <div class=stt><b id=ovScore>0</b><span class=lbl>Очки</span></div>
         <div class=stt><b id=ovWave>0</b><span class=lbl>Волна</span></div>
@@ -975,6 +980,7 @@ html,body{height:100%}
     <div class=panel>
       <h2 id=winT style="color:#b8ffd6;text-shadow:0 0 34px rgba(184,255,214,.5)">КОНЕЦ</h2>
       <div id=winS>Лаборатория уничтожена. Реактор взорван.<br>Самолёты распылили антидот над Кримсон-7 — зона чиста.<br><b>«Ты отлично справился, спасибо!»</b> — генерал Валид</div>
+      <div class=gradebox id=wnGrade style="display:none"><b id=wnGr>-</b><div class=grows id=wnGrD></div></div>
       <div class=sg>
         <div class=stt><b id=wnScore>0</b><span class=lbl>Очки</span></div>
         <div class=stt><b id=wnWave>0</b><span class=lbl>Волна</span></div>
@@ -6521,6 +6527,7 @@ function gameWin() {
     $('wnLev').textContent = lvK;
     $('wnTime').textContent = fmt(runT);
     $('wnLvl').textContent = P.lvl;
+    showGrade('wn', true);
   } catch (err) { reportErr(err); }
   S.perk();
   S.lvl();
@@ -13355,6 +13362,44 @@ function resume() {
   S.res();
 }
 
+/* ── ГРЕЙД ЗАБЕГА: 5 критериев по 0–2 балла → S/A/B/C ── */
+function gradeRows(win) {
+  const acc = shots > 0 ? hits / shots : 0;
+  const kpw = kills / Math.max(1, W.n);
+  const used = Math.max(0, (RES.max || 3) - (RES.left || 0));
+  const p2 = (v, s, a) => v >= s ? 2 : v >= a ? 1 : 0;
+  const rows = [];
+  rows.push(['Точность', Math.round(acc * 100) + '%', p2(acc, .35, .25)]);
+  rows.push(['Убийств за волну', kpw.toFixed(1), p2(kpw, 28, 18)]);
+  rows.push(['Шлюзов засыпано', String(gSeal), p2(gSeal, 6, 4)]);
+  if (win) rows.push(['Время', fmt(runT), runT <= 900 ? 2 : runT <= 1200 ? 1 : 0]);
+  else rows.push(['Волн пройдено', String(W.n), p2(W.n, 15, 10)]);
+  rows.push(['Воскрешений', String(used), used === 0 ? 2 : used === 1 ? 1 : 0]);
+  return rows;
+}
+function showGrade(pre, win) {
+  try {
+    const rows = gradeRows(win);
+    const total = rows.reduce((s, r) => s + r[2], 0);
+    const g = total >= 9 ? 'S' : total >= 7 ? 'A' : total >= 4 ? 'B' : 'C';
+    const col = { S: '#ffd76a', A: '#b8ffd6', B: '#7fb8ff', C: '#c9885c' }[g];
+    const box = $(pre + 'Grade');
+    if (!box) return g;
+    box.style.display = 'flex';
+    const bl = box.querySelector('b');
+    bl.textContent = g;
+    bl.style.color = col;
+    bl.style.textShadow = '0 0 26px ' + col + '77';
+    box.querySelector('.grows').innerHTML = rows.map(r =>
+      '<div>' + r[0] + ': <b>' + r[1] + '</b> · +' + r[2] + '</div>').join('');
+    /* лучший грейд — в сохранение (S=4 … C=1) */
+    const b = ST.get('best', { s: 0, w: 0, k: 0 });
+    const gi = { S: 4, A: 3, B: 2, C: 1 }[g];
+    if ((b.g || 0) < gi) ST.set('best', Object.assign({}, b, { g: gi }));
+    return g;
+  } catch (err) { reportErr(err); return '-'; }
+}
+
 function gameOver() {
   if (state === 'gameover') return;
   state = 'gameover';
@@ -13378,6 +13423,7 @@ function gameOver() {
     $('ovGates').textContent = gSeal;
     $('ovTime').textContent = fmt(runT);
     $('ovLvl').textContent = P.lvl;
+    showGrade('ov', false);
     $('nrec').classList.toggle('on', rec);
     $('ovT').textContent = FAILTXT ? 'Не успел' : W.n >= 18 ? 'Легенда периметра' : 'Ты пал';
     $('ovS').innerHTML =
