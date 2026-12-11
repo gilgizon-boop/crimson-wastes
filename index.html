@@ -696,7 +696,7 @@ html,body{height:100%}
       <div>
         <div class=kick>Объект КРИМСОН-7 · карантин прорван</div>
         <h1 class=title>Crimson<span>Wastes</span></h1>
-        <div style="opacity:.5;font-size:11px;letter-spacing:.6px;margin-top:6px">BUILD v51 · NG+: продолжение кампании с героем, враги и очки растут с каждым кольцом · элитные аффиксы с 5-й волны · грейды S/A/B/C · «Пекло» пиромана переживает смерть</div>
+        <div style="opacity:.5;font-size:11px;letter-spacing:.6px;margin-top:6px">BUILD v52 · проклятия NG+ «Условия Валида» (+35% очков за каждое) · NG+: продолжение кампании с героем · элитные аффиксы с 5-й волны · грейды S/A/B/C · «Пекло» пиромана переживает смерть</div>
         <div class=drip></div>
         <div class="mobseg" id=dSeg3>
           <span class=lbl>Сложность</span>
@@ -991,6 +991,7 @@ html,body{height:100%}
         <div class=stt><b id=wnNg>—</b><span class=lbl>Кольцо</span></div>
       </div>
       <div class=oact>
+        <div id=curRow style="display:none;text-align:center;margin-bottom:10px"></div>
         <button class="btn primary big" id=bNg style="display:none;border-color:#9d4bff;color:#e6ccff;text-shadow:0 0 18px rgba(157,75,255,.55)">Продолжить NG+</button>
         <button class="btn primary big" id=bAgain3>Играть снова</button>
         <button class="btn ghost" id=bMenu4>В меню</button>
@@ -1831,6 +1832,13 @@ const TK = {
    4 — лаборатория «КРИМСОН-ЗЕТ» (финал: реактор, трубы, побег) */
 let LOC = 1;
 let NG = 0, NGHERO = null;
+let CURS = [], CURSEL = [];
+const CURSES = [
+  { i: 'speed', n: 'Спешка',   d: 'Враги на 25% быстрее' },
+  { i: 'frail', n: 'Хрупкость', d: 'Получаемый урон +50%' },
+  { i: 'horde', n: 'Орда',     d: 'Врагов на 30% больше' },
+  { i: 'mut',   n: 'Мутаген',  d: 'Аффиксы с 1-й волны и вдвое чаще' }
+];
 const LOCN = { 1: 'ПРИГОРОД КРИМСОН-7', 2: 'ВОРОТА ВОЕННОЙ БАЗЫ', 3: 'ВНУТРЕННОСТЬ ВОЕННОЙ БАЗЫ', 4: 'ЛАБОРАТОРИЯ «КРИМСОН-ЗЕТ»', 5: 'БУНКЕР УЧЁНОГО' };
 const BASE = {
   wx: 2570,          /* линия стены */
@@ -1986,6 +1994,11 @@ addEventListener('keydown', e => {
     return;
   }
   if (state === 'gameover') {
+    if (k >= '1' && k <= '4' && $('win').classList.contains('on')) {
+      const c = CURSES[+k - 1];
+      if (c) { CURSEL = CURSEL.includes(c.i) ? CURSEL.filter(x => x !== c.i) : CURSEL.concat(c.i); renderCur(); }
+      return;
+    }
     if (k === 'n' && $('win').classList.contains('on')) { startNG(); return; }
     if (k === 'r' || k === 'enter' || k === ' ') { restartSame(); return; }
   }
@@ -2873,7 +2886,7 @@ function hurt(dm, a) {
   if (DB.stun > 0 || DB.web > 0 || DB.imm > 0) return; // в параличе, паутине и 5 сек после них урона нет
   dm = Math.max(0, dm - Math.min(P.st.ia, dm * .5));
   if (dm <= 0) return;
-  P.hp -= dm * DIF[set.diff].dmg * (1 + Math.max(0, W.n - 2) * .05) * (1 + Math.max(0, P.lvl - 8) * .03);
+  P.hp -= dm * DIF[set.diff].dmg * (1 + Math.max(0, W.n - 2) * .05) * (1 + Math.max(0, P.lvl - 8) * .03) * (CURS.includes('frail') ? 1.5 : 1);
   P.ifr = .55;
   P.regT = 2.5;
   P.hurt = .35;
@@ -3483,7 +3496,7 @@ function killE(e, dir) {
   if (!e.amb) W.kl++;
   if (e.zom) zK++;
   const fz = isFrz(e), mu = cmb();
-  score += Math.round(e.sc * mu * DIF[set.diff].sc * (fz ? 1.15 : 1) * (1 + NG * .5));
+  score += Math.round(e.sc * mu * DIF[set.diff].sc * (fz ? 1.15 : 1) * (1 + NG * .5) * (1 + CURS.length * .35));
   combo++;
   comboT = 3.4;
   bestC = Math.max(bestC, combo);
@@ -6508,9 +6521,39 @@ function drawFin() {
   cx.fillRect(0, h - bar, w, bar);
 }
 
+/* проклятия NG+ — «Условия Валида» */
+function renderCur() {
+  const row = $('curRow');
+  row.style.display = '';
+  row.innerHTML = '';
+  CURSES.forEach((c, i) => {
+    const on = CURSEL.includes(c.i);
+    const sp = document.createElement('span');
+    sp.style.cssText = 'display:inline-block;margin:4px 5px 0;padding:5px 12px;border:1px solid ' +
+      (on ? C.hot : 'rgba(255,255,255,.22)') + ';border-radius:14px;font-size:12px;cursor:pointer;user-select:none;color:' +
+      (on ? C.hot : '#8d958f') + ';background:' + (on ? 'rgba(255,45,63,.12)' : 'rgba(0,0,0,.25)');
+    sp.textContent = (i + 1) + ' · ' + c.n;
+    sp.title = c.d + ' · +35% к очкам';
+    sp.addEventListener('click', () => {
+      CURSEL = CURSEL.includes(c.i) ? CURSEL.filter(x => x !== c.i) : CURSEL.concat(c.i);
+      renderCur();
+      S.perk();
+    });
+    row.appendChild(sp);
+  });
+  const hint = document.createElement('div');
+  hint.style.cssText = 'opacity:.55;font-size:11px;margin-top:6px';
+  hint.textContent = 'Условия Валида — проклятия следующего кольца, каждое +35% к очкам';
+  row.appendChild(hint);
+  $('bNg').textContent = 'Продолжить NG+' + (NG + 1) + ' · очки ×' +
+    ((1 + (NG + 1) * .5) * (1 + .35 * CURSEL.length)).toFixed(1);
+}
+
 /* NG+: новый круг кампании с сохранением героя */
 function startNG() {
   if (state !== 'gameover') return;
+  CURS = CURSEL.slice();
+  CURSEL = [];
   NGHERO = {
     cls: P.cls, slots: P.slots, smax: P.smax, sl: P.sl,
     st: P.st, lvl: P.lvl, xp: P.xp, need: P.need, pk: P.pk, over: P.over || 0
@@ -6543,10 +6586,10 @@ function gameWin() {
     $('wnTime').textContent = fmt(runT);
     $('wnLvl').textContent = P.lvl;
     $('wnNg').textContent = NG > 0 ? 'NG+' + NG : '—';
-    const nb = $('bNg');
-    nb.style.display = '';
-    nb.textContent = 'Продолжить NG+' + (NG + 1) + ' · очки ×' + (1 + (NG + 1) * .5).toFixed(1);
-    $('wnHint').textContent = 'R — новая кампания · N — продолжить NG+';
+    CURSEL = [];
+    $('bNg').style.display = '';
+    renderCur();
+    $('wnHint').textContent = 'R — новая кампания · N — NG+ · 1–4 — проклятия';
     showGrade('wn', true);
   } catch (err) { reportErr(err); }
   S.perk();
@@ -7004,7 +7047,7 @@ function spawn(ty, x, y, o) {
   const e = {
     id: eid++, ty, x, y, vx: 0, vy: 0, gen, vr: eid % 3, lin: o.lin || 0,
     r: o.r || t.r, hp: o.hp || t.hp * hs, mhp: o.hp || t.hp * hs,
-    sp: (o.sp || t.sp) * d.spd * rnd(.94, 1.06), dm: t.dm * (1 + NG * .3),
+    sp: (o.sp || t.sp) * d.spd * rnd(.94, 1.06) * (CURS.includes('speed') ? 1.25 : 1), dm: t.dm * (1 + NG * .3),
     sc: o.sc || Math.round(t.sc * Math.pow(.66, gen - 1)),
     xp: o.xp || Math.max(1, Math.round(t.xp * Math.pow(.7, gen - 1))),
     c: t.c, dk: t.dk, ey: t.ey,
@@ -7052,8 +7095,8 @@ function spawn(ty, x, y, o) {
   }
 
   /* элитные аффиксы с 5-й волны: обычный враг мутирует — «Горящий», «Стужа» или «Хамелеон» */
-  if (W.n >= 5 && gen === 1 && !e.grom && !t.boss && !t.sup && !t.great && !t.serp && !t.cl && !e.chim &&
-      !o.hp && !o.noG && afxLeft > 0 && Math.random() < .07) {
+  if ((W.n >= 5 || CURS.includes('mut')) && gen === 1 && !e.grom && !t.boss && !t.sup && !t.great && !t.serp && !t.cl && !e.chim &&
+      !o.hp && !o.noG && afxLeft > 0 && Math.random() < (CURS.includes('mut') ? .14 : .07)) {
     afxLeft--;
     const ak = ['burn', 'frost', 'cham'][(Math.random() * 3) | 0];
     e.afx = ak;
@@ -8085,7 +8128,7 @@ function plan(n) {
 
 function comp(n, pl, boost) {
   const d = DIF[set.diff];
-  let bud = Math.round((10 + n * 5.6) * d.cnt * (boost || 1));
+  let bud = Math.round((10 + n * 5.6) * d.cnt * (boost || 1) * (CURS.includes('horde') ? 1.3 : 1));
   const pool = [{ t: 'crawler', c: 1, w: 10 }];
   if (n >= 2) pool.push({ t: 'runner', c: 1.1, w: 8 }, { t: 'thief', c: 1.4, w: 3.4 });
   if (n >= 3) pool.push({ t: 'spitter', c: 1.7, w: 5 },
@@ -13250,6 +13293,7 @@ function startRun(keep) {
     P.dead = false;
   } else {
     NG = 0;
+    CURS = [];
     P.st = base();
     P.hp = P.st.maxHp;
     P.dead = false;
@@ -13281,6 +13325,7 @@ function startRun(keep) {
   if (NG > 0) {
     banner('КОЛЬЦО ' + (NG + 1) + ' · NG+' + NG,
       'враги: HP ×' + (1 + NG * .55).toFixed(2) + ' · урон ×' + (1 + NG * .3).toFixed(2) + ' · очки ×' + (1 + NG * .5).toFixed(1), C.vamp);
+    if (CURS.length) banner('УСЛОВИЯ ВАЛИДА', CURSES.filter(c => CURS.includes(c.i)).map(c => c.n).join(' · '), C.hot);
   } else {
     banner('КРИМСОН-7', 'авария · шлюзы открыты', C.lab);
   }
