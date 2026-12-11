@@ -696,7 +696,7 @@ html,body{height:100%}
       <div>
         <div class=kick>Объект КРИМСОН-7 · карантин прорван</div>
         <h1 class=title>Crimson<span>Wastes</span></h1>
-        <div style="opacity:.5;font-size:11px;letter-spacing:.6px;margin-top:6px">BUILD v50 · грейды забега S/A/B/C со сводкой (точность · убийства · шлюзы · время · воскрешения) · «Пекло» пиромана переживает смерть · Термопушка чаще в начале</div>
+        <div style="opacity:.5;font-size:11px;letter-spacing:.6px;margin-top:6px">BUILD v50.1 · элитные аффиксы с 5-й волны: «Горящий» · «Стужа» · «Хамелеон» · грейды забега S/A/B/C · «Пекло» пиромана переживает смерть · Термопушка чаще в начале</div>
         <div class=drip></div>
         <div class="mobseg" id=dSeg3>
           <span class=lbl>Сложность</span>
@@ -1765,7 +1765,7 @@ const STUNT = 1.5, SHKT = 5, BACKT = 20, BURN_T = 3, BURN_DPS = 5;
    10. СОСТОЯНИЕ
    ══════════════════════════════════════════════════════════════ */
 let state = 'menu';
-let PICK = null, gromOn = false, gromLeft = 0;
+let PICK = null, gromOn = false, gromLeft = 0, afxLeft = 0;
 let E = [], B = [], EB = [], PT = [], OR = [], PU = [], LT = [], TX = [];
 let MK = [], GH = [], DR = [], TU = [], BM = [], AC = [], CQ = [], GT = [], MG = [];
 let SP = [], GSL = [], OB = [], ZN = null, CLU = [], FB = [];
@@ -7031,6 +7031,20 @@ function spawn(ty, x, y, o) {
     }
   }
 
+  /* элитные аффиксы с 5-й волны: обычный враг мутирует — «Горящий», «Стужа» или «Хамелеон» */
+  if (W.n >= 5 && gen === 1 && !e.grom && !t.boss && !t.sup && !t.great && !t.serp && !t.cl && !e.chim &&
+      !o.hp && !o.noG && afxLeft > 0 && Math.random() < .07) {
+    afxLeft--;
+    const ak = ['burn', 'frost', 'cham'][(Math.random() * 3) | 0];
+    e.afx = ak;
+    e.hp = e.mhp = e.mhp * 1.4;
+    e.sc = Math.round(e.sc * 1.5);
+    e.xp = Math.round(e.xp * 1.5);
+    if (ak === 'burn') { e.ignp = true; e.dm *= 1.15; }
+    else if (ak === 'frost') e.afxF = true;
+    first('afx', 'Мутанты: с 5-й волны встречаются элитные твари — «Горящий» поджигает при касании, «Стужа» замедляет, «Хамелеон» растворяется', C.vamp);
+  }
+
   if (e.serp) {
     e.segs = [];
     const ns = t.segs || 8;
@@ -8004,6 +8018,7 @@ function updE(e, dt) {
       else {
         hurt(e.dm, ang + Math.PI);
         if (e.ignp) ignite(6);
+        if (e.afxF) DB.slowT = 1.5;
       }
       e.vx -= Math.cos(ang) * 140;
       e.vy -= Math.sin(ang) * 140;
@@ -8122,6 +8137,7 @@ function startWave(n) {
   const levW = LOC === 2 && (SURV.on ? n === 16 : n === 26);
   const pl = plan(n);
   W.n = n;
+  afxLeft = n >= 5 ? (Math.random() < .4 ? 2 : 1) : 0;
   W.q = pl.sup ? ['superboss'] : comp(n, pl, levW ? 1.65 : 1);
   if (levW) W.q = ['superboss', 'superboss'].concat(W.q);
   W.tot = W.q.length;
@@ -11419,6 +11435,61 @@ function drawE() {
       cx.restore();
       flameShape(cx, e.x, e.y - e.r * .6, e.r * .9);
     }
+    if (e.afx) {
+      if (e.afx === 'burn') {
+        cx.save();
+        cx.globalCompositeOperation = 'lighter';
+        glow(e.x, e.y, e.r * 1.8, C.ember, .34 + .1 * Math.sin(e.ph * 2.2));
+        cx.restore();
+        cx.fillStyle = C.ember;
+        cx.font = '700 12px Oswald,sans-serif';
+        cx.textAlign = 'center';
+        cx.fillText('\u{1F525}', e.x, e.y - e.r - 8);
+      } else if (e.afx === 'frost') {
+        cx.save();
+        cx.globalCompositeOperation = 'lighter';
+        glow(e.x, e.y, e.r * 1.8, C.frost, .34 + .1 * Math.sin(e.ph * 2.2));
+        cx.restore();
+        cx.strokeStyle = 'rgba(143,227,255,.75)';
+        cx.lineWidth = 1.6;
+        cx.beginPath();
+        cx.arc(e.x, e.y, e.r * 1.22, 0, TAU);
+        cx.stroke();
+        cx.fillStyle = C.frost;
+        cx.font = '700 12px Oswald,sans-serif';
+        cx.textAlign = 'center';
+        cx.fillText('\u2744', e.x, e.y - e.r - 8);
+      } else if (e.afx === 'cham') {
+        /* цикл 4.2 с: виден ~2.6 с, растворяется, скрыт, проявляется */
+        const cph = (e.ph * .22 + 2) % 5;
+        let hide = 0;
+        if (cph >= 2.6 && cph < 3) hide = (cph - 2.6) / .4;
+        else if (cph >= 3 && cph < 4.1) hide = 1;
+        else if (cph >= 4.1) hide = 1 - (cph - 4.1) / .9;
+        if (hide > 0) {
+          cx.save();
+          cx.fillStyle = `rgba(10,4,7,${(.93 * hide).toFixed(3)})`;
+          cx.beginPath();
+          cx.arc(e.x, e.y, e.r * 1.2, 0, TAU);
+          cx.fill();
+          cx.strokeStyle = `rgba(157,75,255,${(.5 * hide).toFixed(3)})`;
+          cx.lineWidth = 1.5;
+          cx.setLineDash([4, 5]);
+          cx.beginPath();
+          cx.arc(e.x, e.y, e.r * 1.12, 0, TAU);
+          cx.stroke();
+          cx.restore();
+          cx.save();
+          cx.globalCompositeOperation = 'lighter';
+          glow(e.x, e.y, e.r * 1.6, C.vamp, .22 * hide);
+          cx.restore();
+        }
+        cx.fillStyle = C.vamp;
+        cx.font = '700 12px Oswald,sans-serif';
+        cx.textAlign = 'center';
+        cx.fillText('\u25D0', e.x, e.y - e.r - 8);
+      }
+    }
     if (e.carry) {
       cx.font = '600 12px Rubik, sans-serif';
       cx.textAlign = 'center';
@@ -13015,7 +13086,7 @@ function reset() {
     e.dataset.k = '';
   });
   BF.shield = BF.speed = BF.dbl = BF.frz = BF.back = 0;
-  gromOn = false; gromLeft = 0; PICK = null;
+  gromOn = false; gromLeft = 0; afxLeft = 0; PICK = null;
   P.fury = 0; P.furyArm = true; DB.web = 0;
   DB.poi = DB.stun = DB.imm = DB.shk = DB.alien = DB.burn = DB.burnDps = DB.gshk = 0;
   frzMax = frzBase();
