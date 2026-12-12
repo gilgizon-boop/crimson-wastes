@@ -699,7 +699,7 @@ html,body{height:100%}
       <div>
         <div class=kick>Объект КРИМСОН-7 · карантин прорван</div>
         <h1 class=title>Crimson<span>Wastes</span></h1>
-        <div style="opacity:.5;font-size:11px;letter-spacing:.6px;margin-top:6px">BUILD v54 · забег дня: сид из даты — карта и волны у всех одинаковы, одна жизнь, рекорд дня по очкам · HUD полупрозрачен, когда герой под ним · синергии перков: 10 пар — уникальный эффект, когда взяты оба перка (подсказка ⨯ на карточке выбора) · проклятия NG+ «Условия Валида» (+35% очков за каждое) · NG+: продолжение кампании с героем · элитные аффиксы с 5-й волны · грейды S/A/B/C · «Пекло» пиромана переживает смерть</div>
+        <div style="opacity:.5;font-size:11px;letter-spacing:.6px;margin-top:6px">BUILD v55 · сочно: дым и гильзы от стволов (гильзы остаются на земле), ударная волна и микрозамедление на смерти элиток/боссов, крен камеры от полученного урона, ярче искры по броне · забег дня: сид из даты — карта и волны у всех одинаковы, одна жизнь, рекорд дня по очкам · HUD полупрозрачен, когда герой под ним · синергии перков: 10 пар — уникальный эффект, когда взяты оба перка (подсказка ⨯ на карточке выбора) · проклятия NG+ «Условия Валида» (+35% очков за каждое) · NG+: продолжение кампании с героем · элитные аффиксы с 5-й волны · грейды S/A/B/C · «Пекло» пиромана переживает смерть</div>
         <div class=drip></div>
         <div class="mobseg" id=dSeg3>
           <span class=lbl>Сложность</span>
@@ -1809,8 +1809,8 @@ let SP = [], GSL = [], OB = [], ZN = null, CLU = [], FB = [];
 let eid = 1;
 let linDrop = new Set();
 
-const cam = { x: 0, y: 0, z: 1, sh: 0, sx: 0, sy: 0 };
-let tScale = 1, slowT = 0, slowV = 1;
+const cam = { x: 0, y: 0, z: 1, sh: 0, sx: 0, sy: 0, kx: 0, ky: 0 };
+let tScale = 1, slowT = 0, slowV = 1, hitStop = 0;
 let runT = 0, score = 0, kills = 0, shots = 0, hits = 0;
 let combo = 0, comboT = 0, bestC = 0;
 let elK = 0, drU = 0, tuU = 0, clK = 0, lvK = 0, gSeal = 0, zK = 0, xpRec = 0, gsK = 0;
@@ -2936,6 +2936,8 @@ function hurt(dm, a) {
   P.hurt = .35;
   fV = Math.min(.85, fV + .45);
   shake(.42);
+  cam.kx = (a != null ? -Math.cos(a) : rnd(-1, 1)) * 13;
+  cam.ky = (a != null ? -Math.sin(a) : rnd(-1, 1)) * 13;
   S.hurt();
   burst(P.x, P.y, 10, a != null ? a + Math.PI : null, 1);
   if (P.st.th > 0) {
@@ -3316,10 +3318,11 @@ function shoot() {
   light(ax, ay, w.ty === 'rocket' ? 150 : w.ty === 'bfg' ? 230 : 110, w.col, .1);
   spark(ax, ay, w.ty === 'shotgun' ? 9 : w.ty === 'bfg' ? 14 : 4, w.col, P.aim);
   if (w.ty === 'flame') smoke(ax, ay, 1, '#4a2410');
+  else if (w.ty !== 'lightning') smoke(ax, ay, w.ty === 'shotgun' || w.ty === 'rocket' || w.ty === 'bfg' ? 3 : 1, '#57493d');
   if (w.ty !== 'lightning') {
     Pt(P.x - Math.cos(P.aim) * 6, P.y - Math.sin(P.aim) * 6,
-      Math.cos(P.aim + 2.2) * rnd(60, 140), Math.sin(P.aim + 2.2) * rnd(60, 140),
-      .7, 2.2, '#c9a227', 'h', { dg: .92 });
+      Math.cos(P.aim + 2.2) * rnd(70, 150), Math.sin(P.aim + 2.2) * rnd(70, 150),
+      rnd(.5, .8), 2.2, '#c9a227', 'h', { dg: .9, st: 1 });
   }
   const rec = w.ty === 'bfg' ? 260 : w.ty === 'rocket' ? 190 : w.ty === 'shotgun' ? 150 : 26;
   P.vx -= Math.cos(P.aim) * rec;
@@ -3482,7 +3485,7 @@ function dmgE(e, dm, dir, kb, crit, si) {
   burst(e.x, e.y, crit ? 6 : 3, dir, crit ? 1.3 : .85, bc);
   dtx(e.x + rnd(-6, 6), e.y - e.r - 4, Math.round(dm),
     arm ? C.iron : crit ? C.amber : isFrz(e) ? C.frost : '#ffd9dc', crit);
-  if (arm) { spark(e.x, e.y, 3, '#dfe6f2', dir + Math.PI); S.clink(); }
+  if (arm) { spark(e.x, e.y, 6, '#ffd977', dir + Math.PI); S.clink(); }
   else S.hit();
   if (e.hp <= 0) killE(e, dir);
 }
@@ -3558,6 +3561,10 @@ function killE(e, dir) {
   gibs(e.x, e.y, e.sup ? 26 : e.boss ? 16 : e.r > 20 ? 6 : 3);
   blood(e.x, e.y, e.r * rnd(.9, 1.5), rnd(.35, .6),
     e.inf ? 'rgba(30,120,70,.45)' : e.vamp ? 'rgba(70,25,120,.45)' : null);
+  const dwr = e.sup ? 2.6 : e.boss ? 2.2 : e.el ? 1.6 : 1.1;
+  ring(e.x, e.y, e.r * dwr * 2.2, bc || C.blood, e.boss || e.sup ? .45 : .3);
+  if (e.boss || e.sup || e.el) light(e.x, e.y, e.r * 6, '#ffd0c0', .22);
+  hitStop = Math.max(hitStop, e.sup ? .11 : e.boss ? .1 : e.el ? .06 : 0);
   S.kill();
   if (e.ignp) {
     for (let i = 0; i < 14; i++) {
@@ -10004,7 +10011,12 @@ function updFX(dt) {
     p.vy *= dg;
     p.rot += p.sp * dt;
     if (p.l <= 0) {
-      if (p.st && state !== 'menu') {
+      if (p.t === 'h') {
+        dc.fillStyle = 'rgba(150,120,55,.55)';
+        dc.beginPath();
+        dc.arc(p.x, p.y, 1.7, 0, TAU);
+        dc.fill();
+      } else if (p.st && state !== 'menu') {
         blood(p.x, p.y, p.st, rnd(.18, .4),
           p.c === C.rot ? 'rgba(30,120,70,.35)' :
           p.c === C.venom ? 'rgba(90,120,10,.32)' : null);
@@ -10071,9 +10083,11 @@ function updCam(dt) {
   cam.x = vw >= AR.w ? (AR.w - vw) / 2 : cl(cam.x, 0, AR.w - vw);
   cam.y = vh >= AR.h ? (AR.h - vh) / 2 : cl(cam.y, 0, AR.h - vh);
   cam.sh = Math.max(0, cam.sh - dt * 2.1);
+  cam.kx = lp(cam.kx, 0, 1 - Math.pow(.00005, dt));
+  cam.ky = lp(cam.ky, 0, 1 - Math.pow(.00005, dt));
   const s = cam.sh * cam.sh * 26;
-  cam.sx = rnd(-s, s);
-  cam.sy = rnd(-s, s);
+  cam.sx = rnd(-s, s) + cam.kx;
+  cam.sy = rnd(-s, s) + cam.ky;
 }
 
 function update(dt) {
@@ -13256,6 +13270,7 @@ function reset() {
   drafts = 0;
   fV = nV = fT = iT = dT = pT = sT = kT = rT = buT = 0;
   tScale = 1;
+  hitStop = 0;
   slowT = 0;
   seen = {};
   P.dead = false;
@@ -14083,7 +14098,10 @@ function frame(now) {
   }
 
   try {
-    if (slowT > 0) {
+    if (hitStop > 0) {
+      hitStop -= dt;
+      tScale = .07;
+    } else if (slowT > 0) {
       slowT -= dt;
       tScale = lp(tScale, slowV, 1 - Math.pow(.001, dt));
     } else {
