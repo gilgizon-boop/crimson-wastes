@@ -701,7 +701,7 @@ html,body{height:100%}
       <div>
         <div class=kick>Объект КРИМСОН-7 · карантин прорван</div>
         <h1 class=title>Crimson<span>Wastes</span></h1>
-        <div style="opacity:.5;font-size:11px;letter-spacing:.6px;margin-top:6px">BUILD v60 · ачивки с наградами: 10 достижений — счётчики копятся между забегами (убийства, боссы, забеги, дропы, «Оса», огнемёт, заморозка, турели/дроны, победа, доработки инженера), награды постоянные: урон, HP, откат рывка, радиус сбора, темп «Осы», реген, заморозка сферы, урон турелей, аптечка на старте, доработка 1/2; экран «Достижения» в архиве операции · · модификаторы оружия: 7 видов на стволах из лута (25%) — обжигающий, пробивной, скорострельный, тяжёлый, лёгкий, расточительный, морозный (12% заморозка, даже боссы); инженер прикручивает мод подбором такого же ствола (шанс 1 из 3) · · события между волнами: сброс груза (метка на карте + лут), рой с края карты, радиационный выброс (зона жжёт, в центре добыча), одичавший мутант-элита · · погода: циклы ясно/ливень — в дождь земля скользкая и рывок длиннее, гроза с молниями и вспышками · мёртвые деревья с голыми ветками · облик классов: Штурмовик — сталь и красная бандана, Пироман — топливные баллоны за спиной и маска-сварщик с живым отсветом, Инженер — жёлтая каска и дрон-док · сочно: дым и гильзы от стволов (гильзы остаются на земле), ударная волна и микрозамедление на смерти элиток/боссов, крен камеры от полученного урона, ярче искры по броне · забег дня: сид из даты — карта и волны у всех одинаковы, одна жизнь, рекорд дня по очкам · HUD полупрозрачен, когда герой под ним · синергии перков: 10 пар — уникальный эффект, когда взяты оба перка (подсказка ⨯ на карточке выбора) · проклятия NG+ «Условия Валида» (+35% очков за каждое) · NG+: продолжение кампании с героем · элитные аффиксы с 5-й волны · грейды S/A/B/C · «Пекло» пиромана переживает смерть</div>
+        <div style="opacity:.5;font-size:11px;letter-spacing:.6px;margin-top:6px">BUILD v61 · реликвии: боссы оставляют артефакт — Мясник, Левиафан, Великий змей и последнее колено гидры; выбор 1 из 3, максимум 3 на забег: Кровь КРИМСОН-7 (вампиризм), Ядро реактора (урон за HP), Линза прицела (крит), Магнетит, Осколок стужи (замедление с попаданий), Гравизащита (рывок-неуязвимость), Двойная лента (5-й выстрел бесплатный), Слеза феникса (возрождение с снаряжением), Осколочный корпус, Эгида (щит на волне) · · ачивки с наградами: 10 достижений — счётчики копятся между забегами (убийства, боссы, забеги, дропы, «Оса», огнемёт, заморозка, турели/дроны, победа, доработки инженера), награды постоянные: урон, HP, откат рывка, радиус сбора, темп «Осы», реген, заморозка сферы, урон турелей, аптечка на старте, доработка 1/2; экран «Достижения» в архиве операции · · модификаторы оружия: 7 видов на стволах из лута (25%) — обжигающий, пробивной, скорострельный, тяжёлый, лёгкий, расточительный, морозный (12% заморозка, даже боссы); инженер прикручивает мод подбором такого же ствола (шанс 1 из 3) · · события между волнами: сброс груза (метка на карте + лут), рой с края карты, радиационный выброс (зона жжёт, в центре добыча), одичавший мутант-элита · · погода: циклы ясно/ливень — в дождь земля скользкая и рывок длиннее, гроза с молниями и вспышками · мёртвые деревья с голыми ветками · облик классов: Штурмовик — сталь и красная бандана, Пироман — топливные баллоны за спиной и маска-сварщик с живым отсветом, Инженер — жёлтая каска и дрон-док · сочно: дым и гильзы от стволов (гильзы остаются на земле), ударная волна и микрозамедление на смерти элиток/боссов, крен камеры от полученного урона, ярче искры по броне · забег дня: сид из даты — карта и волны у всех одинаковы, одна жизнь, рекорд дня по очкам · HUD полупрозрачен, когда герой под ним · синергии перков: 10 пар — уникальный эффект, когда взяты оба перка (подсказка ⨯ на карточке выбора) · проклятия NG+ «Условия Валида» (+35% очков за каждое) · NG+: продолжение кампании с героем · элитные аффиксы с 5-й волны · грейды S/A/B/C · «Пекло» пиромана переживает смерть</div>
         <div class=drip></div>
         <div class="mobseg" id=dSeg3>
           <span class=lbl>Сложность</span>
@@ -893,6 +893,16 @@ html,body{height:100%}
       <p id=mutSub></p>
     </div>
     <div class=mutgrid id=mutCards></div>
+  </div>
+</div>
+
+<div class=screen id=rel>
+  <div class=si>
+    <div class=dh>
+      <h2>Реликвия</h2>
+      <p id=relSub></p>
+    </div>
+    <div class=mutgrid id=relCards></div>
   </div>
 </div>
 
@@ -2114,6 +2124,11 @@ addEventListener('keydown', e => {
     if ('123'.includes(k)) chooseMut(MUTOPT[+k - 1]);
     return;
   }
+  if (state === 'rel') {
+    if (k === '0' || k === 'n') { skipRel(); return; }
+    if ('123'.includes(k)) chooseRel(RELOPT[+k - 1]);
+    return;
+  }
   if (state === 'pick') {
     if (k === 'n' || k === '0') { skipPick(); return; }
     if (k === '2') choosePick(1);
@@ -2981,6 +2996,7 @@ function dash() {
   P.ddy = dy / l;
   P.dt = WEA.ph === 'rain' ? .21 : .17; /* ливень: земля скользкая — рывок длиннее */
   P.ifr = Math.max(P.ifr, .3);
+  if (P.rel && P.rel.includes('grav')) P.ifr = Math.max(P.ifr, 1);
   P.dcd = P.st.dcd;
   P.dshSeq = (P.dshSeq || 0) + 1;
   if (P.cls === 'engineer' && Math.random() < .2) {
@@ -3245,6 +3261,7 @@ function startLunge(e, dist, warn, label, col) {
 
 function die() {
   if (P.dead) return;
+  if (P.rel && P.rel.includes('phoenix')) { phoenixRise(); return; }
   P.dead = true;
   if (RES.left > 0) stashDrop();
   P.inf = false;
@@ -3293,7 +3310,7 @@ function resurrect() {
   DB.poi = DB.stun = DB.imm = DB.shk = DB.alien = DB.burn = DB.burnDps = DB.gshk = DB.web = 0;
   /* воскрешение из паузы или оверлея (перк/мутация/оружие) — свернуть окно и продолжить бой */
   drafts = 0;
-  ['draft', 'pick', 'mut'].forEach(id => { const el = $(id); if (el) el.classList.remove('on'); });
+  ['draft', 'pick', 'mut', 'rel'].forEach(id => { const el = $(id); if (el) el.classList.remove('on'); });
   if (state !== 'playing' && state !== 'brief') { $('pause').classList.remove('on'); state = 'playing'; }
   /* оружие осталось на месте гибели — с собой только голый пистолет;
      фирменное «Пекло» пиромана не бросается и остаётся при герое */
@@ -3422,8 +3439,13 @@ function shoot() {
   }
 
   if (s.am !== Infinity) {
-    s.am--;
-    if (s.am <= 0) empty();
+    P.clipN = (P.clipN || 0) + 1;
+    if (P.rel && P.rel.includes('clip') && P.clipN % 5 === 0) {
+      dtx(P.x, P.y - P.r - 16, 'БЕСПЛАТНЫЙ', C.gold, false);
+    } else {
+      s.am--;
+      if (s.am <= 0) empty();
+    }
   }
   if (w.ty === 'flame') P.flIdle = 0;
   light(ax, ay, w.ty === 'rocket' ? 150 : w.ty === 'bfg' ? 230 : 110, w.col, .1);
@@ -3774,7 +3796,7 @@ function killE(e, dir) {
       slow(.4, .45);
       shake(.6);
     }
-    if (e.gen === e.cl) score += Math.round(120 * mu);
+    if (e.gen === e.cl) { score += Math.round(120 * mu); drop(e.x, e.y, 'relic'); }
     syncEl(true);
   }
 
@@ -3823,6 +3845,7 @@ function killE(e, dir) {
     drop(e.x, e.y + 70, 'turret');
     drop(e.x - 70, e.y, 'drone');
     drop(e.x + 70, e.y, 'health');
+    drop(e.x, e.y - 70, 'relic');
     S.int = 1;
   } else if (e.sup) {
     W.sup = null;
@@ -3858,6 +3881,7 @@ function killE(e, dir) {
     drop(e.x, e.y + 90, 'drone');
     drop(e.x - 60, e.y + 60, 'health');
     drop(e.x + 60, e.y - 60, 'sphere');
+    drop(e.x + 90, e.y, 'relic');
     S.int = 1;
   } else if (e.boss) {
     W.boss = null;
@@ -3870,6 +3894,7 @@ function killE(e, dir) {
     banner('Мясник пал', '+' + Math.round(600 * mu) + ' очков', C.mag);
     drop(e.x + 60, e.y, 'drone');
     drop(e.x, e.y + 60, 'health');
+    drop(e.x - 60, e.y, 'relic');
     S.int = 1;
   }
 
@@ -6860,7 +6885,7 @@ function drop(x, y, k) {
   }
   const p = {
     x: cl(x, 40, AR.w - 40), y: cl(y, 40, AR.h - 40), k,
-    l: k === 'perk' ? 34 : 26,
+    l: k === 'perk' || k === 'relic' ? 34 : 26,
     bob: rnd(0, TAU), rot: rnd(0, TAU), bc: false
   };
   if (k === 'weapon') {
@@ -6868,6 +6893,7 @@ function drop(x, y, k) {
     if (p.w !== 'flame42' && Math.random() < .25) p.wm = wmodRoll();
   }
   if (k === 'power') p.p = pk(POW);
+  if (k === 'relic') p.keep = true;
   if (PU.length > 70) { const j = PU.findIndex(q => !q.keep); PU.splice(j >= 0 ? j : 0, 1); }
   PU.push(p);
   return p;
@@ -8388,6 +8414,7 @@ function startWave(n) {
   W.kl = 0;
   W.ph = 'spawn';
   W.st = pl.sup ? 1.4 : .8;
+  if (P.rel && P.rel.includes('aegis')) BF.shield = Math.max(BF.shield, 2);
   S.wave();
   if (!pl.sup && n % 5 !== 0) S.int = 1;
   if (!pl.sup) {
@@ -10017,6 +10044,7 @@ function updBullets(dt) {
         dmgE(h, dm, dir, b.kb, crit, si);
         if (h.dead && !b.ally) { if (isFl(b.wid)) achCount('fire'); else if (b.wid === 'pistol') achCount('wasp'); }
         if (h.dead && b.ally) achCount('turret');
+        if (P.rel && P.rel.includes('winter') && !h.dead && !h.great) h.zs = Math.max(h.zs || 0, 1);
         if (!b.ally && b.wid === 'pistol' && P.cls === 'engineer' && P.engZap && !h.great)
           chainStrike(b.x, b.y, 3, 420, 220, b.dm * .8, C.volt);
         spark(b.x, b.y, b.t === 'plasma' ? 6 : 3, b.c, dir + Math.PI);
@@ -10174,7 +10202,7 @@ function updPick(dt) {
     k.rot += dt * 1.2;
     const d = Math.hypot(P.x - k.x, P.y - k.y);
     if (k.np && d > 90) k.np = false;
-    const pl = (k.k === 'perk' || k.bc) ? mr * 1.3 : mr * .8;
+    const pl = (k.k === 'perk' || k.k === 'relic' || k.bc) ? mr * 1.3 : mr * .8;
     if (!k.np && d < pl && !P.dead) {
       const a = Math.atan2(P.y - k.y, P.x - k.x);
       k.x += Math.cos(a) * 150 * dt;
@@ -10219,6 +10247,13 @@ function updPick(dt) {
         toast('Аптечка: +32 HP', C.rot);
         S.pick();
         ring(P.x, P.y, 80, C.rot, .35);
+      }
+      else if (k.k === 'relic') {
+        if (P.rel && P.rel.length >= 3) {
+          score += 400;
+          toast('Реликвии полны — +400 очков', C.gold);
+          S.pick();
+        } else openRelDraft();
       }
       else if (k.k === 'drone') drone();
       else if (k.k === 'turret') turret();
@@ -11269,6 +11304,7 @@ function drawPick() {
     else if (k.k === 'sphere') col = C.frost;
     else if (k.k === 'turret') col = '#ff9500';
     else if (k.k === 'back') col = '#7fe3ff';
+    else if (k.k === 'relic') col = C.gold;
 
     cx.globalAlpha = bl;
     cx.globalCompositeOperation = 'lighter';
@@ -11305,6 +11341,21 @@ function drawPick() {
         cx.lineTo(Math.cos(a) * 11, Math.sin(a) * 11);
         cx.stroke();
       }
+    } else if (k.k === 'relic') {
+      cx.rotate(k.rot);
+      cx.fillStyle = 'rgba(38,24,2,.92)';
+      cx.strokeStyle = col;
+      cx.lineWidth = 2;
+      cx.beginPath();
+      cx.moveTo(0, -14); cx.lineTo(14, 0); cx.lineTo(0, 14); cx.lineTo(-14, 0);
+      cx.closePath(); cx.fill(); cx.stroke();
+      cx.strokeStyle = '#ffe08a';
+      cx.lineWidth = 1.4;
+      cx.beginPath();
+      cx.moveTo(0, -7); cx.lineTo(7, 0); cx.lineTo(0, 7); cx.lineTo(-7, 0);
+      cx.closePath(); cx.stroke();
+      cx.fillStyle = '#ffe08a';
+      cx.beginPath(); cx.arc(0, 0, 2.6, 0, TAU); cx.fill();
     } else if (k.k === 'perk') {
       cx.rotate(k.rot);
       cx.fillStyle = 'rgba(40,24,2,.9)';
@@ -13290,6 +13341,10 @@ function syncBuffs() {
   if (BF.shield > 0) a.push([BF.shield / 7, C.ice, 'shield', '']);
   if (BF.speed > 0) a.push([BF.speed / 8, C.acid, 'speed', '']);
   if (BF.dbl > 0) a.push([BF.dbl / 10, C.mag, 'x2', '']);
+  if (P.rel && P.rel.length) for (const rid of P.rel) {
+    const rd = RELDEFS.find(x => x.i === rid);
+    if (rd) a.push([1, rd.c, rd.ic, '']);
+  }
   const sg = a.map(x => x[2] + x[3]).join();
   if (b.dataset.k !== sg) {
     b.dataset.k = sg;
@@ -13682,7 +13737,7 @@ $('bSkip').addEventListener('click', () => {
    31. ПОТОК ИГРЫ
    ══════════════════════════════════════════════════════════════ */
 function screens(id) {
-  ['menu', 'cls', 'pause', 'draft', 'over', 'pick', 'best', 'arms', 'skl', 'ach', 'win', 'surv', 'mut'].forEach(s => {
+  ['menu', 'cls', 'pause', 'draft', 'over', 'pick', 'best', 'arms', 'skl', 'ach', 'win', 'surv', 'mut', 'rel'].forEach(s => {
     const e = $(s);
     if (e) { e.classList.toggle('on', s === id); e.setAttribute('aria-hidden', String(s !== id)); }
   });
@@ -13693,7 +13748,7 @@ function reset() {
   if (DAILY.on) dailyPatch();
   RUNK = {};
   PUD = [];
-  if (P) { P.muts = []; P.engZap = false; P.engBurn = false; P.beltT = 0; P.smax = 0; P.flIdle = 0; P.flEmpty = false; P.ftrT = 0; P.mkT = 0; }
+  if (P) { P.muts = []; P.rel = []; P.clipN = 0; P.engZap = false; P.engBurn = false; P.beltT = 0; P.smax = 0; P.flIdle = 0; P.flEmpty = false; P.ftrT = 0; P.mkT = 0; }
   E = []; B = []; EB = []; PT = []; OR = []; PU = []; LT = []; TX = [];
   MK = []; GH = []; DR = []; TU = []; BM = []; AC = []; CQ = []; GT = []; MG = [];
   SP = []; GSL = []; FB = [];
@@ -13807,6 +13862,83 @@ function chooseMut(m) {
   MUTOPT = [];
   state = 'playing';
   screens('');
+}
+
+/* ── РЕЛИКВИИ: уникальные артефакты с боссов, максимум 3 на забег ── */
+const RELDEFS = [
+  { i:'blood',   n:'Кровь КРИМСОН-7',  d:'Каждое убийство лечит на 2 HP.',                      c:C.vamp,  ic:'vamp',    f:s=>{ s.vamp += 2; } },
+  { i:'core',    n:'Ядро реактора',     d:'+25% урона, но −10 макс. HP.',                 c:C.amber,  ic:'nuke',    f:s=>{ s.dmg += .25; s.maxHp = Math.max(40, s.maxHp - 10); } },
+  { i:'lens',    n:'Линза прицела',      d:'+15% шанс крита (×2.3 урон).',           c:C.ice,    ic:'crit',    f:s=>{ s.crit += .15; } },
+  { i:'magnet',  n:'Магнетит',            d:'+50% радиус сбора, +10% опыта.',       c:C.acid,   ic:'magnet',  f:s=>{ s.mag += .5; s.xp += .1; } },
+  { i:'winter',  n:'Осколок стужи',      d:'Попадания замедляют врага на 1 с.',         c:C.frost,  ic:'chill',   f:null },
+  { i:'grav',    n:'Гравизащита',        d:'Рывок даёт 1 с неуязвимости.',           c:C.volt,   ic:'dash',    f:null },
+  { i:'clip',    n:'Двойная лента',       d:'Каждый 5-й выстрел без расхода.',          c:C.gold,   ic:'caliber', f:null },
+  { i:'phoenix', n:'Слеза феникса',      d:'Раз за забег: воскреснешь с 50% HP, снаряжение при тебе.', c:C.hot,    ic:'star',    f:null },
+  { i:'frag',    n:'Осколочный корпус', d:'Попадания взрываются осколками.',         c:C.ember,  ic:'bomb',    f:s=>{ s.boom += 1; } },
+  { i:'aegis',   n:'Эгида',                d:'Щит на 2 с в начале каждой волны.',            c:C.steel,  ic:'shield',  f:null }
+];
+let RELOPT = [];
+
+function openRelDraft() {
+  const owned = P.rel || [];
+  const tmp = RELDEFS.filter(r => !owned.includes(r.i));
+  if (!tmp.length) { score += 400; toast('Реликвии полны — +400 очков', C.gold); return; }
+  const opts = [];
+  while (opts.length < 3 && tmp.length) opts.push(tmp.splice((Math.random() * tmp.length) | 0, 1)[0]);
+  RELOPT = opts;
+  state = 'rel';
+  $('relSub').textContent = 'Занято ' + owned.length + '/3 · клавиши 1 / 2 / 3 · 0 — пропустить (+100)';
+  $('relCards').innerHTML = opts.map((r, i) =>
+    '<div class="card mutc" style="color:' + r.c + '"><div class=bi>' + svg(r.ic) + '</div>' +
+    '<h3>' + r.n + '</h3><p>' + r.d + '</p><small>' + (i + 1) + '</small></div>').join('');
+  [...$('relCards').children].forEach((el, i) => el.addEventListener('click', () => chooseRel(opts[i])));
+  screens('rel');
+}
+
+function chooseRel(m) {
+  if (state !== 'rel' || !m) return;
+  if (m.f) m.f(P.st, P);
+  P.rel = P.rel || [];
+  P.rel.push(m.i);
+  toast('Реликвия: ' + m.n, m.c);
+  banner('РЕЛИКВИЯ', m.n + ' · ' + m.d, m.c);
+  S.perk();
+  ring(P.x, P.y, 150, m.c, .5);
+  RELOPT = [];
+  state = 'playing';
+  screens('');
+}
+
+function skipRel() {
+  if (state !== 'rel') return;
+  score += 100;
+  toast('Реликвия пропущена — +100 очков', C.steel);
+  RELOPT = [];
+  state = 'playing';
+  screens('');
+}
+
+function phoenixRise() {
+  P.rel = (P.rel || []).filter(x => x !== 'phoenix');
+  P.hp = Math.max(1, Math.round(P.st.maxHp * .5));
+  P.dead = false;
+  deadT = 0;
+  P.ifr = 2.2; P.dcd = Math.min(P.dcd, .5); P.fcd = .3;
+  P.inf = false; P.inT = 0; iT = 0;
+  DB.poi = DB.stun = DB.imm = DB.shk = DB.alien = DB.burn = DB.burnDps = DB.gshk = DB.web = 0;
+  drafts = 0;
+  ['draft', 'pick', 'mut', 'rel'].forEach(id => { const el = $(id); if (el) el.classList.remove('on'); });
+  if (state !== 'playing' && state !== 'brief') { $('pause').classList.remove('on'); state = 'playing'; }
+  banner('ФЕНИКС', 'слеза вспыхнула — ты снова в строю, снаряжение при тебе', C.hot);
+  ring(P.x, P.y, 180, C.hot, .6);
+  light(P.x, P.y, 280, C.hot, .55);
+  for (let i = 0; i < 30; i++) {
+    const a = rnd(0, TAU);
+    Pt(P.x, P.y, Math.cos(a) * rnd(90, 280), Math.sin(a) * rnd(90, 280),
+      .7, rnd(2, 6), Math.random() < .5 ? C.ember : C.hot, 'f', { dg: .92 });
+  }
+  shake(.6);
+  try { S.perk(); } catch (err) {}
 }
 
 function puddle(x, y, dur, delay) {
@@ -14201,6 +14333,7 @@ function gameOver() {
       (dailyLine ? dailyLine + '<br>' : '') +
       'Зомби: ' + zK + ' · элита: ' + elK + ' · клонов: ' + clK +
       ' · левиафанов: ' + lvK + ' · великих змеев: ' + gsK +
+      (P.rel && P.rel.length ? 'Реликвии: ' + P.rel.map(r => { const d = RELDEFS.find(x => x.i === r); return d ? d.n : r; }).join(', ') + '<br>' : '') +
       '<br>Точность ' + (shots ? Math.round(hits / shots * 100) : 0) +
       '% · дронов ' + drU + ' · турелей ' + tuU + ' · ' + DIF[set.diff].n;
     if (SURV.on) {
