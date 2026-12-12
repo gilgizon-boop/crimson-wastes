@@ -699,7 +699,7 @@ html,body{height:100%}
       <div>
         <div class=kick>Объект КРИМСОН-7 · карантин прорван</div>
         <h1 class=title>Crimson<span>Wastes</span></h1>
-        <div style="opacity:.5;font-size:11px;letter-spacing:.6px;margin-top:6px">BUILD v58 · события между волнами: сброс груза (метка на карте + лут), рой с края карты, радиационный выброс (зона жжёт, в центре добыча), одичавший мутант-элита · · погода: циклы ясно/ливень — в дождь земля скользкая и рывок длиннее, гроза с молниями и вспышками · мёртвые деревья с голыми ветками · облик классов: Штурмовик — сталь и красная бандана, Пироман — топливные баллоны за спиной и маска-сварщик с живым отсветом, Инженер — жёлтая каска и дрон-док · сочно: дым и гильзы от стволов (гильзы остаются на земле), ударная волна и микрозамедление на смерти элиток/боссов, крен камеры от полученного урона, ярче искры по броне · забег дня: сид из даты — карта и волны у всех одинаковы, одна жизнь, рекорд дня по очкам · HUD полупрозрачен, когда герой под ним · синергии перков: 10 пар — уникальный эффект, когда взяты оба перка (подсказка ⨯ на карточке выбора) · проклятия NG+ «Условия Валида» (+35% очков за каждое) · NG+: продолжение кампании с героем · элитные аффиксы с 5-й волны · грейды S/A/B/C · «Пекло» пиромана переживает смерть</div>
+        <div style="opacity:.5;font-size:11px;letter-spacing:.6px;margin-top:6px">BUILD v59 · модификаторы оружия: 7 видов на стволах из лута (25%) — обжигающий, пробивной, скорострельный, тяжёлый, лёгкий, расточительный, морозный (12% заморозка, даже боссы); инженер прикручивает мод подбором такого же ствола (шанс 1 из 3) · · события между волнами: сброс груза (метка на карте + лут), рой с края карты, радиационный выброс (зона жжёт, в центре добыча), одичавший мутант-элита · · погода: циклы ясно/ливень — в дождь земля скользкая и рывок длиннее, гроза с молниями и вспышками · мёртвые деревья с голыми ветками · облик классов: Штурмовик — сталь и красная бандана, Пироман — топливные баллоны за спиной и маска-сварщик с живым отсветом, Инженер — жёлтая каска и дрон-док · сочно: дым и гильзы от стволов (гильзы остаются на земле), ударная волна и микрозамедление на смерти элиток/боссов, крен камеры от полученного урона, ярче искры по броне · забег дня: сид из даты — карта и волны у всех одинаковы, одна жизнь, рекорд дня по очкам · HUD полупрозрачен, когда герой под ним · синергии перков: 10 пар — уникальный эффект, когда взяты оба перка (подсказка ⨯ на карточке выбора) · проклятия NG+ «Условия Валида» (+35% очков за каждое) · NG+: продолжение кампании с героем · элитные аффиксы с 5-й волны · грейды S/A/B/C · «Пекло» пиромана переживает смерть</div>
         <div class=drip></div>
         <div class="mobseg" id=dSeg3>
           <span class=lbl>Сложность</span>
@@ -1643,6 +1643,33 @@ function rollW(n) {
   return pk(p);
 }
 
+/* Модификаторы оружия (v59): роллятся на стволах из лута (25%),
+   инженер может прикрутить мод подбором такого же ствола (шанс 1/3) */
+const WMODS = {
+  hot:    { n: 'обжигающий',     c: '#ff6b1f', d: '+25% урона, поджигает цель' },
+  pierce: { n: 'пробивной',      c: '#7fe3ff', d: 'пуля пробивает на 1 врага больше' },
+  rapid:  { n: 'скорострельный', c: '#ffd977', d: '+20% темпа, −10% урона' },
+  heavy:  { n: 'тяжёлый',        c: '#ff2d55', d: '+35% урона, −15% темпа' },
+  light:  { n: 'лёгкий',         c: '#7cff2a', d: '+12% скорость бега, пока в руках' },
+  big:    { n: 'расточительный', c: '#b96bff', d: 'бак +50% и разовое пополнение' },
+  frost:  { n: 'морозный',       c: '#8fe3ff', d: '12% шанс заморозить цель — даже босса' }
+};
+const WMOD_KEYS = ['hot', 'pierce', 'rapid', 'heavy', 'light', 'big', 'frost'];
+function wmodRoll() { return WMOD_KEYS[ri(0, WMOD_KEYS.length - 1)]; }
+const wmodDm = m => m === 'hot' ? 1.25 : m === 'heavy' ? 1.35 : m === 'rapid' ? .9 : m === 'big' ? .95 : 1;
+const wmodRate = m => m === 'rapid' ? 1.2 : m === 'heavy' ? .85 : 1;
+/* бак ствола с учётом мода «расточительный» */
+const wam = s => s && s.mmax ? s.mmax : WP[s.id].am;
+function applyBig(s) {
+  if (!s.mmax) s.mmax = Math.round(WP[s.id].am * 1.5);
+  s.am = Math.min(s.mmax, s.am + Math.round(WP[s.id].am * .5));
+}
+function mkSlot(id, am, mod) {
+  const sl = { id, am: am === undefined ? WP[id].am : am };
+  if (mod) { sl.mod = mod; if (mod === 'big') applyBig(sl); }
+  return sl;
+}
+
 /* ══════════════════════════════════════════════════════════════
    8. ПЕРКИ — 34 штуки, включая элитный MK2 и огнеупорный
    ══════════════════════════════════════════════════════════════ */
@@ -1950,7 +1977,7 @@ function base() {
 P.st = base();
 
 const bpi = () => Math.max(1, 10 - .5 * Math.max(0, P.st.bp - 1));
-const isFrz = e => BF.frz > 0 && !e.nofrz && !(e.thaw > 0);
+const isFrz = e => (BF.frz > 0 || e.frz > 0) && !e.nofrz && !(e.thaw > 0);
 const cmb = () => cl(1 + Math.floor(combo / 8), 1, 8);
 
 function reportErr(err) {
@@ -2436,7 +2463,7 @@ function engPickup(id) {
   let got = false;
   for (const s of P.slots) {
     if (s && s.am !== Infinity) {
-      s.am = Math.min(WP[s.id].am, s.am + Math.ceil(WP[s.id].am * .5));
+      s.am = Math.min(wam(s), s.am + Math.ceil(WP[s.id].am * .5));
       got = true;
     }
   }
@@ -2447,14 +2474,14 @@ function engPickup(id) {
   }
 }
 
-function giveW(id, am) {
+function giveW(id, am, mod) {
   /* Пироман: «Пекло» из лута — канистра: +10% запаса бака, слот не занимает */
   if (isFl(id) && P.cls === 'pyro') {
     const s = P.slots.find(q => q && isFl(q.id));
     if (s) {
-      if (s.am >= WP[s.id].am) toast('Бак «Пекла» полон', C.ember);
+      if (s.am >= wam(s)) toast('Бак «Пекла» полон', C.ember);
       else {
-        s.am = Math.min(WP[s.id].am, s.am + Math.ceil(WP[s.id].am * .1));
+        s.am = Math.min(wam(s), s.am + Math.ceil(WP[s.id].am * .1));
         syncSlots(true);
         toast('+10% запаса «Пекла»', C.ember);
         S.ammo();
@@ -2462,13 +2489,28 @@ function giveW(id, am) {
       return;
     }
   }
+  /* Инженер: подобрал такой же ствол, что уже в экипировке — шанс 1/3 прикрутить модификатор */
+  if (P.cls === 'engineer' && id !== 'flame42' && am !== Infinity) {
+    const dup = P.slots.find(q => q && q.id === id && !q.mod);
+    if (dup && Math.random() < 1 / 3) {
+      dup.mod = wmodRoll();
+      if (dup.mod === 'big') applyBig(dup);
+      syncSlots(true);
+      toast('Доработка удалась: «' + WP[id].n + '» теперь ' + WMODS[dup.mod].n, WMODS[dup.mod].c);
+      first('engMod', 'Инженер: подбери такой же ствол — шанс 1 из 3 прикрутить модификатор', C.ice);
+      S.perk();
+      ring(P.x, P.y, 130, WMODS[dup.mod].c, .5);
+      return;
+    }
+    if (dup) toast('Доработка не удалась (шанс 1 из 3) — ствол пойдёт по обычной схеме', C.steel);
+  }
   if (P.cls === 'engineer' && (WP[id].t >= 3 || id === 'flame')) { engPickup(id); return; }
   if (!DISC[id]) {
     DISC[id] = 1;
     ST.set('disc', DISC);
     toast('Найдено оружие: ' + WP[id].n + ' — его перки теперь выпадают', WP[id].col);
   }
-  PICK = { id, am: am === undefined ? WP[id].am : am };
+  PICK = { id, am: am === undefined ? WP[id].am : am, mod };
   state = 'pick';
   S.pick();
   openPick();
@@ -2523,7 +2565,7 @@ function agileSteal(e) {
   const s = P.slots[i];
   P.slots[i] = null;
   if (P.sl === i) { P.sl = 0; P.spin = 0; }
-  e.carry = { id: s.id, am: s.am };
+  e.carry = { id: s.id, am: s.am, mod: s.mod };
   e.st = 'flee';
   e.fleeT = 12;
   const t = pk([[40, e.y], [AR.w - 40, e.y], [e.x, 40], [e.x, AR.h - 40]]);
@@ -2538,14 +2580,14 @@ function agileSteal(e) {
   return true;
 }
 
-function statsOf(id, am) {
+function statsOf(id, am, mod) {
   const w = WP[id], st = P.st, pis = id === 'pistol';
   const dmg = w.dmg * st.dmg * furyDm() * (pis ? st.pdm : 1) *
     (id === 'minigun' ? st.mgD : 1) * (id === 'plasma' ? st.ioD : 1) * (id === 'rail' ? st.rlD : 1) *
-    (isFl(id) ? st.thD : 1) * masteryDm(id);
-  const rate = w.rate * st.rate * (pis ? st.pfr : 1) * (id === 'smg' ? st.smR : 1) * (id === 'rail' ? st.rlR : 1) * brMod(id).rate;
+    (isFl(id) ? st.thD : 1) * masteryDm(id) * wmodDm(mod);
+  const rate = w.rate * st.rate * (pis ? st.pfr : 1) * (id === 'smg' ? st.smR : 1) * (id === 'rail' ? st.rlR : 1) * brMod(id).rate * wmodRate(mod);
   const pl = w.pl + (w.ty === 'bfg' ? 0 : st.mu);
-  const pi = w.pi + st.pi + (id === 'shotgun' ? st.sgP : 0);
+  const pi = w.pi + st.pi + (id === 'shotgun' ? st.sgP : 0) + (mod === 'pierce' ? 1 : 0);
   const rng = Math.round(w.v * w.life * (id === 'shotgun' ? st.sgR : 1) * (isFl(id) ? st.thL : 1));
   return { dmg: Math.round(dmg), rate: +rate.toFixed(1), pl, pi, rng, am, dps: Math.round(dmg * rate * pl) };
 }
@@ -2568,7 +2610,7 @@ function cmpBlock(title, a, b) {
 function openPick() {
   const id = PICK.id, w = WP[id], st = P.st;
   const tier = ['Обычный', 'Редкий', 'Эпический', 'Легендарный'][w.t - 1] || 'Обычный';
-  const nw = statsOf(id, PICK.am);
+  const nw = statsOf(id, PICK.am, PICK.mod);
   $('pkT').textContent = w.n + ' · ' + w.c;
   $('pkSub').textContent = 'Слот 1 всегда «Оса». Сравни характеристики и выбери слот.';
   let html = `<div class="card pkc" style="color:${w.col}">` +
@@ -2580,6 +2622,7 @@ function openPick() {
     `<div class=wrow><span>Дальность</span><b>${nw.rng}</b></div>` +
     `<div class=wrow><span>Мастерство</span><b>ур. ${masteryLvl(id)}/10 (+${Math.round((masteryDm(id) - 1) * 100)}% урона)</b></div>` +
     `<div class=wrow><span>Боезапас</span><b>${PICK.am === Infinity ? '∞' : PICK.am}</b></div>` +
+    (PICK.mod ? `<div class=wrow><span>Модификатор</span><b style="color:${WMODS[PICK.mod].c}">${WMODS[PICK.mod].n} — ${WMODS[PICK.mod].d}</b></div>` : '') +
     (id === 'smg' ? `<div class=wrow><span>Фишка</span><b>Роевой инстинкт — жала доводит до цели</b></div>` : '') +
     (id === 'rifle' ? `<div class=wrow><span>Фишка</span><b>Каждый ${st.grN > 0 ? 5 : 7}-й выстрел — громовая дуга</b></div>` : '') +
     (id === 'minigun' ? `<div class=wrow><span>Фишка</span><b>Нагрев ${(4 / (st.mgH > 0 ? .8 : 1)).toFixed(1)} с → пауза 1.2 с</b></div>` : '') +
@@ -2587,7 +2630,7 @@ function openPick() {
   P.slots.forEach((cur, i) => {
     if (i === 0 || !cur) return;
     const cw = WP[cur.id];
-    const cs = statsOf(cur.id, cur.am);
+    const cs = statsOf(cur.id, cur.am, cur.mod);
     html += cmpBlock('Слот ' + (i + 1) + ' · ' + cw.n, cs, nw);
   });
   $('pkCards').innerHTML = html;
@@ -2634,13 +2677,14 @@ function openPick() {
   screens('pick');
 }
 
-function dropNear(id, am) {
+function dropNear(id, am, mod) {
   const kept = PU.filter(q => q.keep);
   if (kept.length >= 6) PU.splice(PU.indexOf(kept[0]), 1);
   const a = P.aim + Math.PI;
   const k = drop(P.x + Math.cos(a) * 60, P.y + Math.sin(a) * 60, 'weapon');
   k.w = id;
   k.am = am;
+  k.wm = mod;
   k.bc = true;
   k.np = true;
   k.keep = true;
@@ -2675,7 +2719,7 @@ function spendNew() {
 function spendOld(i) {
   if (state !== 'pick' || !PICK || i < 1 || i >= P.slots.length || !P.slots[i]) return;
   const id = PICK.id, old = P.slots[i];
-  P.slots[i] = { id, am: PICK.am };
+  P.slots[i] = mkSlot(id, PICK.am, PICK.mod);
   P.sl = i;
   P.spin = 0;
   PICK = null;
@@ -2702,7 +2746,7 @@ function addAmmo(i) {
 
 function skipPick() {
   if (state !== 'pick' || !PICK) return;
-  dropNear(PICK.id, PICK.am);
+  dropNear(PICK.id, PICK.am, PICK.mod);
   PICK = null;
   state = 'playing';
   screens('');
@@ -2711,8 +2755,8 @@ function skipPick() {
 function choosePick(i) {
   if (state !== 'pick' || !PICK || i < 1 || i >= (P.smax || P.slots.length)) return;
   const id = PICK.id, old = P.slots[i];
-  if (old) dropNear(old.id, old.am);
-  P.slots[i] = { id, am: PICK.am };
+  if (old) dropNear(old.id, old.am, old.mod);
+  P.slots[i] = mkSlot(id, PICK.am, PICK.mod);
   P.sl = i;
   P.spin = 0;
   PICK = null;
@@ -3255,11 +3299,11 @@ function addXP(v) {
 function shoot() {
   const s = P.slots[P.sl];
   if (!s) return;
-  const w = WP[s.id], st = P.st;
+  const w = WP[s.id], st = P.st, md = s.mod;
   if (s.am <= 0) { empty(); return; }
   const rate = w.rate * st.rate * (s.id === 'pistol' ? st.pfr : 1) *
     (s.id === 'smg' ? st.smR : 1) * (s.id === 'rail' ? st.rlR : 1) *
-    (DB.shk > 0 ? .5 : 1) * brMod(s.id).rate * (w.spin ? lp(.35, 1, P.spin) : 1);
+    (DB.shk > 0 ? .5 : 1) * brMod(s.id).rate * (w.spin ? lp(.35, 1, P.spin) : 1) * wmodRate(md);
   P.fcd = 1 / rate;
   /* «Гроза»: каждый N-й выстрел — громовой патрон, дуга по соседям */
   let thr = null;
@@ -3275,7 +3319,7 @@ function shoot() {
     lightning(w, ax, ay);
   } else {
     const pl = w.pl + (w.ty === 'bfg' ? 0 : st.mu);
-    const pier = w.pi + st.pi + (s.id === 'shotgun' ? st.sgP : 0);
+    const pier = w.pi + st.pi + (s.id === 'shotgun' ? st.sgP : 0) + (md === 'pierce' ? 1 : 0);
     const sp = w.sp * (pl > 1 ? 1 : .7) * (s.id === 'smg' ? st.smS : 1) * (isFl(s.id) ? st.thS : 1) *
       brMod(s.id).sp + (w.spin ? (1 - P.spin) * .1 : 0);
     for (let i = 0; i < pl; i++) {
@@ -3293,7 +3337,7 @@ function shoot() {
         vx: Math.cos(a) * v, vy: Math.sin(a) * v,
         dm: w.dmg * st.dmg * furyDm() * (s.id === 'pistol' ? st.pdm : 1) *
           (s.id === 'minigun' ? st.mgD : 1) * (s.id === 'plasma' ? st.ioD : 1) *
-          (s.id === 'rail' ? st.rlD : 1) * (isFl(s.id) ? st.thD : 1) * masteryDm(s.id),
+          (s.id === 'rail' ? st.rlD : 1) * (isFl(s.id) ? st.thD : 1) * masteryDm(s.id) * wmodDm(md),
         r: w.r * st.sz * (w.ty === 'flame' ? rnd(.7, 1.2) * (isFl(s.id) && st.thM > 0 ? .62 : 1) : 1) *
           (s.id === 'plasma' ? st.ioR : 1) * (thr ? 1.6 : 1),
         l: w.life * (w.ty === 'flame' ? rnd(.8, 1.2) : 1) * (s.id === 'shotgun' ? st.sgR : 1) *
@@ -3301,6 +3345,7 @@ function shoot() {
         c: thr ? C.volt : w.col, t: w.ty || 'b',
         pi: pier, bn: st.bn, kb: w.kb, hom: w.hom ? 1 : 0, thr,
         ign: s.id === 'pistol' && st.ign > 0,
+        wmod: md || null,
         sgn: st.ign > 0 && st.boom > 0 ? 1 : 0,
         wid: s.id,
         hit: (pier > 0 || w.ty === 'flame') ? new Set() : null,
@@ -3611,6 +3656,7 @@ function killE(e, dir) {
     const kw = drop(e.x, e.y, 'weapon');
     kw.w = e.carry.id;
     kw.am = e.carry.am;
+    kw.wm = e.carry.mod;
     kw.bc = true;
     ring(e.x, e.y, 90, C.agile, .4);
     toast('Ловкач упал: на земле «' + WP[e.carry.id].n + '»', C.agile);
@@ -6750,7 +6796,10 @@ function drop(x, y, k) {
     l: k === 'perk' ? 34 : 26,
     bob: rnd(0, TAU), rot: rnd(0, TAU), bc: false
   };
-  if (k === 'weapon') p.w = rollW(W.n);
+  if (k === 'weapon') {
+    p.w = rollW(W.n);
+    if (p.w !== 'flame42' && Math.random() < .25) p.wm = wmodRoll();
+  }
   if (k === 'power') p.p = pk(POW);
   if (PU.length > 70) { const j = PU.findIndex(q => !q.keep); PU.splice(j >= 0 ? j : 0, 1); }
   PU.push(p);
@@ -7124,7 +7173,7 @@ function spawn(ty, x, y, o) {
     aura: t.aura || 0, ar: t.ar || 0, cl: t.cl || 0,
     rad: t.rad || 0, rads: t.rads || 0,
     fl: 0, atk: 0, ph: rnd(0, TAU), dead: false,
-    sht: rnd(1.2, 2.8), chg: 0, burn: 0, bt: 0, thaw: 0, thawT: rnd(1, 3),
+    sht: rnd(1.2, 2.8), chg: 0, burn: 0, bt: 0, thaw: 0, frz: 0, thawT: rnd(1, 3),
     rot: rnd(0, TAU), st: 'chase', stT: rnd(2, 5), cx: 0, cy: 0,
     guard: null, rage: false, draining: false, radOn: false,
     drip: rnd(0, .6), stolen: 0, fleeT: 0, fx: 0, fy: 0,
@@ -7381,6 +7430,7 @@ function updE(e, dt) {
       .4, rnd(2.5, 5.5), Math.random() < .5 ? C.ember : '#ffcf6b', 'f', { dg: .92 });
   }
   if (e.thaw > 0) e.thaw = Math.max(0, e.thaw - dt);
+  if (e.frz > 0) e.frz = Math.max(0, e.frz - dt);
 
   /* сегменты змея */
   if (e.serp && e.segs) {
@@ -9508,7 +9558,8 @@ function updP(dt) {
   const pk2 = DB.poi > 0 ? 1 - POIS * (1 - cl(st.pr, 0, .9)) : 1;
   const ak = DB.alien > 0 ? .55 : 1;
   const gk = DB.gshk > 0 ? .9 : 1;
-  const sp = (232 * st.spd + st.spdFlat) * (BF.speed > 0 ? 1.45 : 1) * (DB.slowT > 0 ? .65 : 1) * pk2 * ak * gk * (par ? 0 : 1) *
+  const sp = (232 * st.spd + st.spdFlat) * (BF.speed > 0 ? 1.45 : 1) *
+    (P.slots[P.sl] && P.slots[P.sl].mod === 'light' ? 1.12 : 1) * (DB.slowT > 0 ? .65 : 1) * pk2 * ak * gk * (par ? 0 : 1) *
     (P.fury > 0 ? (st.fury >= 2 ? 1.3 : 1.25) : 1) * znMul(P.x, P.y);
   if (ZN) {
     if (inRect(P.x, P.y, ZN.road)) first('road', 'Дорога на запад: по асфальту бегаешь на 14% быстрее', C.amber);
@@ -9690,8 +9741,8 @@ function updP(dt) {
   P.flIdle = (P.flIdle || 0) + dt;
   if (P.cls === 'pyro' && P.flIdle >= .6) {
     for (const s of P.slots) {
-      if (s && isFl(s.id) && s.am < WP[s.id].am) {
-        s.am = Math.min(WP[s.id].am, s.am + WP[s.id].am * dt / 6);
+      if (s && isFl(s.id) && s.am < wam(s)) {
+        s.am = Math.min(wam(s), s.am + WP[s.id].am * dt / 6);
         if (s.am > 0) P.flEmpty = false;
       }
     }
@@ -9888,6 +9939,13 @@ function updBullets(dt) {
         if (b.t === 'ann' && !h.great) { h.burn = Math.max(h.burn, 1.2); h.bt = .1; h.pb = BURN_T; h.pbt = .25; }
         if (b.ign && !h.great) { h.pb = BURN_T; h.pbt = .25; h.pds = (P.cls === 'engineer' && P.engBurn) ? 10 : BURN_DPS; }
         else if (!b.ally && P.cls === 'engineer' && P.engBurn && b.t !== 'flame' && b.t !== 'ann' && !h.great) { h.pb = BURN_T; h.pbt = .25; h.pds = 2; }
+        if (b.wmod === 'hot' && !b.ally && !h.great) { h.pb = BURN_T; h.pbt = .25; h.pds = BURN_DPS; }
+        if (b.wmod === 'frost' && !b.ally && !h.nofrz && h.frz !== undefined && h.frz <= 0 && Math.random() < .12) {
+          h.frz = h.great ? .5 : h.sup ? .6 : h.boss ? .8 : 1.4;
+          h.thaw = 0;
+          for (let i = 0; i < 7; i++) Pt(h.x, h.y, rnd(-70, 70), rnd(-70, 70), .4, rnd(1.5, 3), C.frost, 's', { dg: .92 });
+          dtx(h.x, h.y - h.r - 8, 'ЛЁД', C.frost, false);
+        }
         if (b.thr) thunderArc(b.x, b.y, h, b.thr, dm, b.hit);
         dmgE(h, dm, dir, b.kb, crit, si);
         if (!b.ally && b.wid === 'pistol' && P.cls === 'engineer' && P.engZap && !h.great)
@@ -10054,7 +10112,7 @@ function updPick(dt) {
       k.y += Math.sin(a) * 150 * dt;
     }
     if (d < 30 && !P.dead && !k.np) {
-      if (k.k === 'weapon') giveW(k.w, k.am);
+      if (k.k === 'weapon') giveW(k.w, k.am, k.wm);
       else if (k.k === 'ammo') {
         let t = P.slots[P.sl];
         if (!t || t.am === Infinity) {
@@ -13096,13 +13154,14 @@ function syncSlots(force) {
     d.classList.toggle('empty', !s);
     if (s) {
       const w = WP[s.id];
-      d.querySelector('.nm').textContent = w.n;
+      d.querySelector('.nm').innerHTML = w.n +
+        (s.mod ? ' <span style="color:' + WMODS[s.mod].c + '">' + WMODS[s.mod].n + '</span>' : '');
       d.querySelector('.cl').textContent = w.c;
       d.querySelector('.am').textContent = (s.am === Infinity ? '∞' : Math.floor(s.am)) +
         (w.heat ? (P.jam > 0 ? ' · ПЕРЕГРЕВ' : ' · жар ' + Math.round((P.hot || 0) / (w.heat / (P.st.mgH > 0 ? .8 : 1)) * 100) + '%') : '') +
-        (P.cls === 'pyro' && isFl(s.id) && s.am < w.am ? ' · заправка ' + Math.round(s.am / w.am * 100) + '%' : '');
+        (P.cls === 'pyro' && isFl(s.id) && s.am < wam(s) ? ' · заправка ' + Math.round(s.am / wam(s) * 100) + '%' : '');
       d.querySelector('.am').style.color = w.col;
-      d.querySelector('.ab i').style.transform = 'scaleX(' + (s.am === Infinity ? 1 : s.am / w.am) + ')';
+      d.querySelector('.ab i').style.transform = 'scaleX(' + (s.am === Infinity ? 1 : Math.min(1, s.am / wam(s))) + ')';
       d.querySelector('.ab i').style.background = w.col;
     } else {
       d.querySelector('.nm').textContent = '—';
