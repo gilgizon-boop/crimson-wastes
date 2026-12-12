@@ -699,7 +699,7 @@ html,body{height:100%}
       <div>
         <div class=kick>Объект КРИМСОН-7 · карантин прорван</div>
         <h1 class=title>Crimson<span>Wastes</span></h1>
-        <div style="opacity:.5;font-size:11px;letter-spacing:.6px;margin-top:6px">BUILD v56 · облик классов: Штурмовик — сталь и красная бандана, Пироман — топливные баллоны за спиной и маска-сварщик с живым отсветом, Инженер — жёлтая каска и дрон-док · сочно: дым и гильзы от стволов (гильзы остаются на земле), ударная волна и микрозамедление на смерти элиток/боссов, крен камеры от полученного урона, ярче искры по броне · забег дня: сид из даты — карта и волны у всех одинаковы, одна жизнь, рекорд дня по очкам · HUD полупрозрачен, когда герой под ним · синергии перков: 10 пар — уникальный эффект, когда взяты оба перка (подсказка ⨯ на карточке выбора) · проклятия NG+ «Условия Валида» (+35% очков за каждое) · NG+: продолжение кампании с героем · элитные аффиксы с 5-й волны · грейды S/A/B/C · «Пекло» пиромана переживает смерть</div>
+        <div style="opacity:.5;font-size:11px;letter-spacing:.6px;margin-top:6px">BUILD v57 · погода: циклы ясно/ливень — в дождь земля скользкая и рывок длиннее, гроза с молниями и вспышками · мёртвые деревья с голыми ветками · облик классов: Штурмовик — сталь и красная бандана, Пироман — топливные баллоны за спиной и маска-сварщик с живым отсветом, Инженер — жёлтая каска и дрон-док · сочно: дым и гильзы от стволов (гильзы остаются на земле), ударная волна и микрозамедление на смерти элиток/боссов, крен камеры от полученного урона, ярче искры по броне · забег дня: сид из даты — карта и волны у всех одинаковы, одна жизнь, рекорд дня по очкам · HUD полупрозрачен, когда герой под ним · синергии перков: 10 пар — уникальный эффект, когда взяты оба перка (подсказка ⨯ на карточке выбора) · проклятия NG+ «Условия Валида» (+35% очков за каждое) · NG+: продолжение кампании с героем · элитные аффиксы с 5-й волны · грейды S/A/B/C · «Пекло» пиромана переживает смерть</div>
         <div class=drip></div>
         <div class="mobseg" id=dSeg3>
           <span class=lbl>Сложность</span>
@@ -2869,7 +2869,7 @@ function dash() {
   const l = Math.hypot(dx, dy) || 1;
   P.ddx = dx / l;
   P.ddy = dy / l;
-  P.dt = .17;
+  P.dt = WEA.ph === 'rain' ? .21 : .17; /* ливень: земля скользкая — рывок длиннее */
   P.ifr = Math.max(P.ifr, .3);
   P.dcd = P.st.dcd;
   P.dshSeq = (P.dshSeq || 0) + 1;
@@ -10065,6 +10065,7 @@ function updFX(dt) {
   }
   fadeDec(dt);
   updAsh(dt);
+  updWeather(dt);
 }
 
 function updCam(dt) {
@@ -10759,27 +10760,55 @@ function drawObstacles() {
       cx.stroke();
       cx.restore();
     } else {
-      const sw = Math.sin(t * .8 + o.sw) * 2.2;
-      cx.fillStyle = '#3a2a1c';
-      cx.fillRect(o.x - 4, o.y - 2, 8, o.r * .7);
+      /* v57: мёртвое дерево — ствол и голые ветки, вид сверху */
+      const sw = Math.sin(t * .8 + o.sw) * 1.6;
       cx.save();
-      cx.translate(o.x + sw, o.y - o.r * .35);
-      const g = cx.createRadialGradient(-o.r * .3, -o.r * .3, o.r * .1, 0, 0, o.r * 1.25);
-      g.addColorStop(0, '#4f7a2a');
-      g.addColorStop(.6, '#2f5418');
-      g.addColorStop(1, '#142a0a');
+      cx.translate(o.x + sw, o.y);
+      cx.rotate(o.rot);
+      const rt = o.r;
+      const g = cx.createRadialGradient(-rt * .15, -rt * .15, rt * .05, 0, 0, rt * .55);
+      g.addColorStop(0, '#6e543a');
+      g.addColorStop(.7, '#4a3826');
+      g.addColorStop(1, '#241a10');
       cx.fillStyle = g;
-      for (let i = 0; i < 3; i++) {
-        const a = o.rot + i * 2.1;
-        cx.beginPath();
-        cx.arc(Math.cos(a) * o.r * .32, Math.sin(a) * o.r * .22, o.r * .72, 0, TAU);
-        cx.fill();
-      }
-      cx.strokeStyle = 'rgba(10,26,6,.7)';
-      cx.lineWidth = 2;
       cx.beginPath();
-      cx.arc(0, 0, o.r * .9, 0, TAU);
+      cx.arc(0, 0, rt * .5, 0, TAU);
+      cx.fill();
+      cx.strokeStyle = '#17110a';
+      cx.lineWidth = 2;
       cx.stroke();
+      cx.lineCap = 'round';
+      const nb = 5 + Math.round(o.seed * 3);
+      for (let i = 0; i < nb; i++) {
+        const ba = i / nb * TAU + (o.seed % 1) * .8;
+        const len = rt * (.8 + ((o.seed * 29 + i * 13) % 10) / 22);
+        const mx = Math.cos(ba) * len * .55, my = Math.sin(ba) * len * .55;
+        const ex = Math.cos(ba + .18) * len, ey = Math.sin(ba + .18) * len;
+        cx.strokeStyle = '#3c2d1c';
+        cx.lineWidth = 3.4;
+        cx.beginPath();
+        cx.moveTo(0, 0);
+        cx.quadraticCurveTo(mx * .7, my * .7, ex, ey);
+        cx.stroke();
+        cx.lineWidth = 1.6;
+        cx.beginPath();
+        cx.moveTo(ex, ey);
+        cx.lineTo(ex + Math.cos(ba + .8) * len * .3, ey + Math.sin(ba + .8) * len * .3);
+        cx.moveTo(ex, ey);
+        cx.lineTo(ex + Math.cos(ba - .5) * len * .34, ey + Math.sin(ba - .5) * len * .34);
+        cx.moveTo(mx * .7, my * .7);
+        cx.lineTo(mx * .7 + Math.cos(ba - .9) * len * .28, my * .7 + Math.sin(ba - .9) * len * .28);
+        cx.stroke();
+      }
+      cx.strokeStyle = '#241a10';
+      cx.lineWidth = 2;
+      for (let i = 0; i < 2; i++) {
+        const ba = i * 2.7 + .5;
+        cx.beginPath();
+        cx.moveTo(0, 0);
+        cx.lineTo(Math.cos(ba) * rt * .66, Math.sin(ba) * rt * .66);
+        cx.stroke();
+      }
       cx.restore();
     }
   }
@@ -12515,6 +12544,84 @@ function drawTexts() {
 
 /* Атмосфера: ветер гонит по экрану пепел и тлеющие угли.
    Экранное пространство, стоит копейки, отключается в настройках и при reduce. */
+/* ── v57: погода — циклы ясно/ливень, гроза с молниями ── */
+const WEA = { ph: 'clear', t: 42, boltT: 8, boltL: 0, bx: 0, pts: null, flash: 0 };
+const RAIN = [];
+function updWeather(dt) {
+  WEA.t -= dt;
+  if (WEA.t <= 0) {
+    if (WEA.ph === 'clear') {
+      WEA.ph = 'rain';
+      WEA.t = rnd(24, 44);
+      WEA.boltT = rnd(1.5, 5);
+      if (state === 'playing' && !P.dead) banner('ЛИВЕНЬ', 'земля скользкая · рывок длиннее', C.ice);
+    } else {
+      WEA.ph = 'clear';
+      WEA.t = rnd(40, 75);
+    }
+  }
+  if (WEA.ph === 'rain') {
+    WEA.boltT -= dt;
+    if (WEA.boltT <= 0) {
+      WEA.boltT = rnd(3, 10);
+      WEA.boltL = .22;
+      WEA.flash = .55;
+      WEA.bx = rnd(VW * .1, VW * .9);
+      WEA.pts = [];
+      let bx = WEA.bx, by = -10;
+      const byEnd = VH * rnd(.45, .75);
+      while (by < byEnd) {
+        bx += rnd(-34, 34);
+        by += rnd(30, 60);
+        WEA.pts.push([bx, by]);
+      }
+      shake(.25);
+      S.zap();
+    }
+  }
+  WEA.boltL = Math.max(0, WEA.boltL - dt);
+  WEA.flash = Math.max(0, WEA.flash - dt * 1.8);
+  const want = set.reduce ? 36 : 110;
+  while (RAIN.length < want) RAIN.push({ x: rnd(0, VW), y: rnd(0, VH), v: rnd(640, 900), l: rnd(9, 17) });
+  if (RAIN.length > want) RAIN.length = want;
+  const wd = windNow() * 1.6;
+  for (const p of RAIN) {
+    p.y += p.v * dt;
+    p.x += wd * dt;
+    if (p.y > VH + 20) { p.y = -20; p.x = rnd(-40, VW + 40); }
+    if (p.x < -60) p.x = VW + 40; else if (p.x > VW + 60) p.x = -40;
+  }
+}
+function drawWeather() {
+  if (WEA.ph === 'rain' && RAIN.length) {
+    const wd = windNow() * 1.6;
+    cx.strokeStyle = 'rgba(158,186,210,.34)';
+    cx.lineWidth = 1.1;
+    cx.beginPath();
+    for (const p of RAIN) {
+      cx.moveTo(p.x, p.y);
+      cx.lineTo(p.x - wd * .016, p.y - p.l);
+    }
+    cx.stroke();
+  }
+  if (WEA.boltL > 0 && WEA.pts && WEA.pts.length) {
+    const tip = WEA.pts[WEA.pts.length - 1];
+    cx.globalCompositeOperation = 'lighter';
+    cx.strokeStyle = 'rgba(200,220,255,' + (WEA.boltL * 3.2).toFixed(3) + ')';
+    cx.lineWidth = 2.4;
+    cx.beginPath();
+    cx.moveTo(WEA.bx, -10);
+    for (const q of WEA.pts) cx.lineTo(q[0], q[1]);
+    cx.stroke();
+    glow(tip[0], tip[1], 240, '#bcd4ff', WEA.boltL * 2);
+    cx.globalCompositeOperation = 'source-over';
+  }
+  if (WEA.flash > 0) {
+    cx.fillStyle = 'rgba(215,228,255,' + (WEA.flash * WEA.flash * .5).toFixed(3) + ')';
+    cx.fillRect(0, 0, VW, VH);
+  }
+}
+
 const ASH = [];
 function windNow() {
   const T = performance.now() / 1000;
@@ -12653,6 +12760,7 @@ function render() {
   cx.globalCompositeOperation = 'source-over';
   drawDark();
   drawAsh();
+  drawWeather();
   drawTankHUD();
   drawTrans();
   drawFin();
