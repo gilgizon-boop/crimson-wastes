@@ -699,7 +699,7 @@ html,body{height:100%}
       <div>
         <div class=kick>Объект КРИМСОН-7 · карантин прорван</div>
         <h1 class=title>Crimson<span>Wastes</span></h1>
-        <div style="opacity:.5;font-size:11px;letter-spacing:.6px;margin-top:6px">BUILD v55 · сочно: дым и гильзы от стволов (гильзы остаются на земле), ударная волна и микрозамедление на смерти элиток/боссов, крен камеры от полученного урона, ярче искры по броне · забег дня: сид из даты — карта и волны у всех одинаковы, одна жизнь, рекорд дня по очкам · HUD полупрозрачен, когда герой под ним · синергии перков: 10 пар — уникальный эффект, когда взяты оба перка (подсказка ⨯ на карточке выбора) · проклятия NG+ «Условия Валида» (+35% очков за каждое) · NG+: продолжение кампании с героем · элитные аффиксы с 5-й волны · грейды S/A/B/C · «Пекло» пиромана переживает смерть</div>
+        <div style="opacity:.5;font-size:11px;letter-spacing:.6px;margin-top:6px">BUILD v56 · облик классов: Штурмовик — сталь и красная бандана, Пироман — топливные баллоны за спиной и маска-сварщик с живым отсветом, Инженер — жёлтая каска и дрон-док · сочно: дым и гильзы от стволов (гильзы остаются на земле), ударная волна и микрозамедление на смерти элиток/боссов, крен камеры от полученного урона, ярче искры по броне · забег дня: сид из даты — карта и волны у всех одинаковы, одна жизнь, рекорд дня по очкам · HUD полупрозрачен, когда герой под ним · синергии перков: 10 пар — уникальный эффект, когда взяты оба перка (подсказка ⨯ на карточке выбора) · проклятия NG+ «Условия Валида» (+35% очков за каждое) · NG+: продолжение кампании с героем · элитные аффиксы с 5-й волны · грейды S/A/B/C · «Пекло» пиромана переживает смерть</div>
         <div class=drip></div>
         <div class="mobseg" id=dSeg3>
           <span class=lbl>Сложность</span>
@@ -11941,6 +11941,13 @@ function drawP() {
   cx.rotate(P.aim);
 
   const w = cw();
+  /* v56: палитра и опознавательные знаки класса */
+  const CL = P.cls || 'assault';
+  const CLV = CL === 'pyro'
+    ? { torso: '#6e3520', torsoEd: '#3a1a0c', vest: '#b04a1c', vestEd: '#e8a05c', boot: '#3c261c', arm: '#5e2f1c', armB: '#a35a33' }
+    : CL === 'engineer'
+      ? { torso: '#2e3a52', torsoEd: '#1a2334', vest: '#d9a13c', vestEd: '#f2d488', boot: '#2a3450', arm: '#33415e', armB: '#8c9ab8' }
+      : { torso: '#46515a', torsoEd: '#202a32', vest: '#8b3338', vestEd: '#c16a56', boot: '#20252a', arm: '#263039', armB: '#bd9a79' };
   cx.fillStyle = '#241116';
   cx.strokeStyle = '#4a2a2e';
   cx.lineWidth = 1.5;
@@ -11991,6 +11998,38 @@ function drawP() {
   cx.fillStyle = 'rgba(0,0,0,.48)';
   cx.beginPath(); cx.ellipse(-2, 3, 22, 18, 0, 0, TAU); cx.fill();
 
+  /* v56: классовое снаряжение за спиной — класс видно с первого взгляда */
+  if (CL === 'pyro') {
+    const cwS = P.slots[P.sl];
+    const fu = cwS && isFl(cwS.id);
+    for (const sd of [-1, 1]) {
+      cx.fillStyle = '#7a2f14'; cx.strokeStyle = '#c9551e'; cx.lineWidth = 1.6;
+      cx.beginPath(); rrect(-30, sd === 1 ? 1.5 : -8.5, 13, 7, 3); cx.fill(); cx.stroke();
+      cx.fillStyle = '#3a1a0c'; cx.fillRect(-30, sd === 1 ? 3.5 : -6.5, 3, 3);
+      cx.fillStyle = fu ? `rgba(255,110,26,${(.35 + .3 * Math.sin(performance.now() / 140 + sd)).toFixed(3)})` : 'rgba(255,110,26,.14)';
+      cx.beginPath(); cx.arc(-30.5, sd === 1 ? 5 : -5, 1.6, 0, TAU); cx.fill();
+    }
+    cx.strokeStyle = '#4a2a2e'; cx.lineWidth = 1.4;
+    cx.beginPath(); cx.moveTo(-17, -5); cx.quadraticCurveTo(-13, 0, -17, 5); cx.stroke();
+  } else if (CL === 'engineer') {
+    cx.fillStyle = '#2e3648'; cx.strokeStyle = C.volt; cx.lineWidth = 1.6;
+    cx.beginPath(); rrect(-30, -10, 14, 20, 3); cx.fill(); cx.stroke();
+    for (const sd of [-1, 1]) {
+      cx.fillStyle = '#1a2030';
+      cx.beginPath(); cx.arc(-23, sd * 5.5, 3.2, 0, TAU); cx.fill();
+      cx.fillStyle = `rgba(125,249,255,${(.35 + .25 * Math.sin(performance.now() / 220 + sd)).toFixed(3)})`;
+      cx.beginPath(); cx.arc(-23, sd * 5.5, 1.3, 0, TAU); cx.fill();
+    }
+    cx.strokeStyle = '#8a94a6'; cx.lineWidth = 1.2;
+    cx.beginPath(); cx.moveTo(-26, -10); cx.lineTo(-29, -14); cx.stroke();
+    cx.fillStyle = C.volt;
+    cx.beginPath(); cx.arc(-29.4, -14.4, 1.4, 0, TAU); cx.fill();
+  } else {
+    cx.fillStyle = '#232a30'; cx.strokeStyle = '#4a545c'; cx.lineWidth = 1.6;
+    cx.beginPath(); rrect(-27, -8, 11, 16, 3); cx.fill(); cx.stroke();
+    cx.fillStyle = '#3a4450'; cx.fillRect(-27, -2, 11, 4);
+  }
+
   // Ранец показывается только после соответствующего перка.
   if (P.st.bp > 0) {
     const charge = cl(1 - P.bpc / bpi(), 0, 1), mk = P.st.mk2 > 0;
@@ -12006,7 +12045,7 @@ function drawP() {
   // Ноги: ботинки шагают в противофазе вдоль оси тела — видно человеческий шаг.
   const moving = Math.hypot(P.vx, P.vy) > 30;
   const step = moving ? Math.sin(P.wk * 2) * 6.5 : 0;
-  const bootCol = exo ? '#2c3d46' : '#20252a', bootEd = exo ? armor : '#101418';
+  const bootCol = exo ? '#2c3d46' : CLV.boot, bootEd = exo ? armor : '#101418';
   for (const s of [-1, 1]) {
     const fx = -11 + step * s;
     cx.fillStyle = bootCol; cx.strokeStyle = bootEd; cx.lineWidth = 2;
@@ -12025,7 +12064,7 @@ function drawP() {
   // Руки как у стрелка: обе на оружии — задняя кисть у спуска, передняя под цевьём.
   const gl2 = w.ty === 'rocket' ? 30 : w.ty === 'rail' ? 32 : w.ty === 'shotgun' ? 26 : 22;
   const hF = { x: 6 + gl2 * .55, y: -2.6 }, hR = { x: 9, y: 3.4 };
-  const armA = exo ? armor : '#263039', armB = exo ? '#526b75' : '#bd9a79';
+  const armA = exo ? armor : CLV.arm, armB = exo ? '#526b75' : CLV.armB;
   cx.lineCap = 'round'; cx.lineJoin = 'round';
   cx.strokeStyle = armA; cx.lineWidth = exo ? 7.5 : 6.5;
   cx.beginPath(); cx.moveTo(0, -12); cx.quadraticCurveTo(6, -14, hF.x - 2, hF.y - 1); cx.stroke();
@@ -12046,8 +12085,8 @@ function drawP() {
   }
 
   // Мощный торс и плечевой пояс.
-  cx.fillStyle = exo ? '#354b56' : (P.inf ? '#315c43' : '#46515a');
-  cx.strokeStyle = exo ? armor : '#202a32'; cx.lineWidth = exo ? 3 : 2.2;
+  cx.fillStyle = exo ? '#354b56' : (P.inf ? '#315c43' : CLV.torso);
+  cx.strokeStyle = exo ? armor : CLV.torsoEd; cx.lineWidth = exo ? 3 : 2.2;
   cx.beginPath();
   cx.moveTo(-13, -8); cx.quadraticCurveTo(-9, -17, 1, -16);
   cx.lineTo(10, -12); cx.quadraticCurveTo(15, 0, 10, 12);
@@ -12056,10 +12095,10 @@ function drawP() {
   cx.fill(); cx.stroke();
 
   // Бронежилет, центральная полоса и крупные подсумки.
-  cx.fillStyle = exo ? '#809da7' : '#8b3338';
+  cx.fillStyle = exo ? '#809da7' : CLV.vest;
   cx.beginPath(); cx.moveTo(-7, -10); cx.lineTo(7, -8); cx.lineTo(9, 0);
   cx.lineTo(7, 8); cx.lineTo(-7, 10); cx.lineTo(-10, 0); cx.closePath(); cx.fill();
-  cx.strokeStyle = exo ? '#b9edf5' : '#c16a56'; cx.lineWidth = 1.2; cx.stroke();
+  cx.strokeStyle = exo ? '#b9edf5' : CLV.vestEd; cx.lineWidth = 1.2; cx.stroke();
   cx.fillStyle = '#202a30';
   cx.fillRect(-7, -8, 5, 5); cx.fillRect(-7, 3, 5, 5);
   cx.fillRect(2, -7, 5, 5); cx.fillRect(2, 2, 5, 5);
@@ -12098,6 +12137,36 @@ function drawP() {
     cx.beginPath(); cx.ellipse(19.2, 0, 3.2, 4.4, 0, 0, TAU); cx.fill();
     cx.fillStyle = 'rgba(125,249,255,.95)';
     cx.beginPath(); cx.ellipse(19.6, 0, 1.5, 2.9, 0, 0, TAU); cx.fill();
+  } else if (CL === 'pyro') {
+    /* маска-сварщик: тёмная пластина + круглое стекло с живым оранжевым отсветом */
+    cx.fillStyle = '#2e2320'; cx.strokeStyle = '#6e3514'; cx.lineWidth = 2;
+    cx.beginPath(); cx.ellipse(15, 0, 9, 8, 0, 0, TAU); cx.fill(); cx.stroke();
+    cx.fillStyle = '#c9401f';
+    cx.fillRect(9, -2, 3, 4);
+    cx.fillStyle = `rgba(255,110,26,${(.45 + .3 * Math.sin(performance.now() / 160)).toFixed(3)})`;
+    cx.beginPath(); cx.arc(18.5, 0, 4.4, 0, TAU); cx.fill();
+    cx.strokeStyle = '#ff9a3c'; cx.lineWidth = 1.2;
+    cx.beginPath(); cx.arc(18.5, 0, 4.4, 0, TAU); cx.stroke();
+    cx.fillStyle = '#ffcf6b';
+    cx.beginPath(); cx.arc(18.5, 0, 1.6 + Math.sin(performance.now() / 110) * .5, 0, TAU); cx.fill();
+  } else if (CL === 'engineer') {
+    /* жёлтая каска с козырьком; лицо видно узкой полоской спереди */
+    cx.fillStyle = '#e0a63c'; cx.strokeStyle = '#7a5c14'; cx.lineWidth = 1.8;
+    cx.beginPath(); cx.ellipse(13.5, 0, 9.6, 8.6, 0, 0, TAU); cx.fill(); cx.stroke();
+    cx.fillStyle = '#caa02f';
+    cx.beginPath(); cx.ellipse(18.5, 0, 5.4, 7.2, 0, 0, TAU); cx.fill();
+    cx.strokeStyle = '#7a5c14'; cx.lineWidth = 1.2;
+    cx.beginPath(); cx.ellipse(18.5, 0, 5.4, 7.2, 0, 0, TAU); cx.stroke();
+    cx.strokeStyle = '#b9872a'; cx.lineWidth = 1.4;
+    cx.beginPath(); cx.moveTo(6, 0); cx.lineTo(12, 0); cx.stroke();
+    cx.fillStyle = '#8a6a1e';
+    cx.beginPath(); cx.arc(10, 0, 1.8, 0, TAU); cx.fill();
+    cx.fillStyle = skin; cx.strokeStyle = '#342b2a'; cx.lineWidth = 1.2;
+    cx.beginPath(); cx.ellipse(20.5, 0, 3.4, 4.8, 0, 0, TAU); cx.fill(); cx.stroke();
+    cx.fillStyle = '#25201e';
+    cx.beginPath(); cx.arc(21.5, -2.2, 1.1, 0, TAU); cx.arc(21.5, 2.2, 1.1, 0, TAU); cx.fill();
+    cx.fillStyle = '#e1c1a4';
+    cx.beginPath(); cx.moveTo(23.2, -1.5); cx.lineTo(25.5, 0); cx.lineTo(23.2, 1.5); cx.closePath(); cx.fill();
   } else {
     cx.fillStyle = '#34251e';
     cx.beginPath(); cx.ellipse(15, 0, 8.5, 7.5, 0, 0, TAU); cx.fill();
