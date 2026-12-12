@@ -696,7 +696,7 @@ html,body{height:100%}
       <div>
         <div class=kick>Объект КРИМСОН-7 · карантин прорван</div>
         <h1 class=title>Crimson<span>Wastes</span></h1>
-        <div style="opacity:.5;font-size:11px;letter-spacing:.6px;margin-top:6px">BUILD v51 · NG+: продолжение кампании с героем, враги и очки растут с каждым кольцом · элитные аффиксы с 5-й волны · грейды S/A/B/C · «Пекло» пиромана переживает смерть</div>
+        <div style="opacity:.5;font-size:11px;letter-spacing:.6px;margin-top:6px">BUILD v53 · синергии перков: 10 пар — уникальный эффект, когда взяты оба перка (подсказка ⨯ на карточке выбора) · проклятия NG+ «Условия Валида» (+35% очков за каждое) · NG+: продолжение кампании с героем · элитные аффиксы с 5-й волны · грейды S/A/B/C · «Пекло» пиромана переживает смерть</div>
         <div class=drip></div>
         <div class="mobseg" id=dSeg3>
           <span class=lbl>Сложность</span>
@@ -991,6 +991,7 @@ html,body{height:100%}
         <div class=stt><b id=wnNg>—</b><span class=lbl>Кольцо</span></div>
       </div>
       <div class=oact>
+        <div id=curRow style="display:none;text-align:center;margin-bottom:10px"></div>
         <button class="btn primary big" id=bNg style="display:none;border-color:#9d4bff;color:#e6ccff;text-shadow:0 0 18px rgba(157,75,255,.55)">Продолжить NG+</button>
         <button class="btn primary big" id=bAgain3>Играть снова</button>
         <button class="btn ghost" id=bMenu4>В меню</button>
@@ -1716,6 +1717,32 @@ const PK = [
   { i:'implArm', n:'Имплант: Броня', d:'Каждое попадание врага −5 ед. урона за уровень.', c:C.iron, ic:'shield', m:3, r:'Легендарный', w:2, elite:1,
     req:()=>PK.every(q=>q.elite||(P.pk[q.i]||0)>=q.m), f:s=>{ s.ia += 5; } }
 ];
+
+/* ══ СИНЕРГИИ ПЕРКОВ: уникальный эффект активен, когда взяты ОБА перка пары ══
+   Подсказка «⨯ СИНЕРГИЯ» появляется на карточке второго перка пары. */
+const SYGS = [
+  { id:'shatter',    a:'bounce', b:'pierce', n:'Дробящий рикошет',   d:'при рикошете пуля выпускает 2 осколка (40% урона)' },
+  { id:'spikeboom',  a:'thorns', b:'boom',   n:'Детонация шипов',    d:'волна шипов шире (×1.5) и бьёт на 60% больнее' },
+  { id:'reckoning',  a:'exec',   b:'crit',   n:'Смертельный приговор', d:'«Палач» казнит от 50% здоровья вместо 35%' },
+  { id:'zero',       a:'chill',  b:'cryo',   n:'Абсолютный ноль',    d:'аура стужи радиусом 300 и замедляет на 32%' },
+  { id:'magmatrail', a:'ftrail', b:'magma',  n:'Магма-след',         d:'дорога рывка — лужа магмы: шире, 6 сек, 10 урона/сек' },
+  { id:'thermo',     a:'pfire',  b:'boom',   n:'Термобарические',    d:'взрывы «Фугаса» поджигают врагов' },
+  { id:'shadow',     a:'dash',   b:'nimble', n:'Танец теней',        d:'во время рывка шанс уворота — 1 из 3' },
+  { id:'thirst',     a:'vamp',   b:'fury',   n:'Жажда крови',        d:'в ярости вампиризм лечит (наполовину)' },
+  { id:'line',       a:'magnet', b:'xp',     n:'Сборочная линия',    d:'опыт собирается дальше (×1.5) и притягивается быстрее' },
+  { id:'steel',      a:'armor',  b:'regen',  n:'Живая сталь',        d:'после урона регенерация включается через 1.2 с вместо 2.5' }
+];
+function sygFor(pi) {
+  /* pi ещё не взят: считаем его взятым (эта карточка и завершит пару) */
+  return SYGS.filter(q => !(P.pk[pi] || 0) && (q.a === pi || q.b === pi) &&
+    ((q.a === pi ? 1 : (P.pk[q.a] || 0)) > 0) && ((q.b === pi ? 1 : (P.pk[q.b] || 0)) > 0));
+}
+function sygNew(pi) {
+  if ((P.pk[pi] || 0) !== 1) return [];
+  return SYGS.filter(q => (q.a === pi || q.b === pi) && (P.pk[q.a] || 0) > 0 && (P.pk[q.b] || 0) > 0);
+}
+const hasSyg = id => { const q = SYGS.find(z => z.id === id); return !!q && (P.pk[q.a] || 0) > 0 && (P.pk[q.b] || 0) > 0; };
+
 const RAR = { 'Обычный':'#b9a49c', 'Редкий':'#35c7ff', 'Эпический':'#ff2e88', 'Легендарный':'#ffb703' };
 
 /* ══════════════════════════════════════════════════════════════
@@ -1831,6 +1858,13 @@ const TK = {
    4 — лаборатория «КРИМСОН-ЗЕТ» (финал: реактор, трубы, побег) */
 let LOC = 1;
 let NG = 0, NGHERO = null;
+let CURS = [], CURSEL = [];
+const CURSES = [
+  { i: 'speed', n: 'Спешка',   d: 'Враги на 25% быстрее' },
+  { i: 'frail', n: 'Хрупкость', d: 'Получаемый урон +50%' },
+  { i: 'horde', n: 'Орда',     d: 'Врагов на 30% больше' },
+  { i: 'mut',   n: 'Мутаген',  d: 'Аффиксы с 1-й волны и вдвое чаще' }
+];
 const LOCN = { 1: 'ПРИГОРОД КРИМСОН-7', 2: 'ВОРОТА ВОЕННОЙ БАЗЫ', 3: 'ВНУТРЕННОСТЬ ВОЕННОЙ БАЗЫ', 4: 'ЛАБОРАТОРИЯ «КРИМСОН-ЗЕТ»', 5: 'БУНКЕР УЧЁНОГО' };
 const BASE = {
   wx: 2570,          /* линия стены */
@@ -1986,6 +2020,11 @@ addEventListener('keydown', e => {
     return;
   }
   if (state === 'gameover') {
+    if (k >= '1' && k <= '4' && $('win').classList.contains('on')) {
+      const c = CURSES[+k - 1];
+      if (c) { CURSEL = CURSEL.includes(c.i) ? CURSEL.filter(x => x !== c.i) : CURSEL.concat(c.i); renderCur(); }
+      return;
+    }
     if (k === 'n' && $('win').classList.contains('on')) { startNG(); return; }
     if (k === 'r' || k === 'enter' || k === ' ') { restartSame(); return; }
   }
@@ -2448,7 +2487,8 @@ function webbed(sec) {
 
 function dodgeShot(b) {
   if (P.dead || P.st.dg <= 0 || !(b.bul || b.poi || b.web)) return false;
-  if (Math.random() >= 1 / 8) return false;
+  const dch = (P.dt > 0 && hasSyg('shadow')) ? 1 / 3 : 1 / 8;
+  if (Math.random() >= dch) return false;
   dtx(P.x, P.y - 34, 'УВОРОТ', C.acid, true);
   spark(P.x, P.y, 6, C.acid);
   S.block();
@@ -2873,15 +2913,18 @@ function hurt(dm, a) {
   if (DB.stun > 0 || DB.web > 0 || DB.imm > 0) return; // в параличе, паутине и 5 сек после них урона нет
   dm = Math.max(0, dm - Math.min(P.st.ia, dm * .5));
   if (dm <= 0) return;
-  P.hp -= dm * DIF[set.diff].dmg * (1 + Math.max(0, W.n - 2) * .05) * (1 + Math.max(0, P.lvl - 8) * .03);
+  P.hp -= dm * DIF[set.diff].dmg * (1 + Math.max(0, W.n - 2) * .05) * (1 + Math.max(0, P.lvl - 8) * .03) * (CURS.includes('frail') ? 1.5 : 1);
   P.ifr = .55;
-  P.regT = 2.5;
+  P.regT = hasSyg('steel') ? 1.2 : 2.5;
   P.hurt = .35;
   fV = Math.min(.85, fV + .45);
   shake(.42);
   S.hurt();
   burst(P.x, P.y, 10, a != null ? a + Math.PI : null, 1);
-  if (P.st.th > 0) explode(P.x, P.y, 110 + P.st.th * 35, 45 * P.st.th * P.st.dmg, C.hot, false);
+  if (P.st.th > 0) {
+    const syb = hasSyg('spikeboom');
+    explode(P.x, P.y, (110 + P.st.th * 35) * (syb ? 1.5 : 1), 45 * P.st.th * P.st.dmg * (syb ? 1.6 : 1), C.hot, false);
+  }
   if (P.hp <= 0) { P.hp = 0; die(); }
 }
 
@@ -3236,6 +3279,7 @@ function shoot() {
         c: thr ? C.volt : w.col, t: w.ty || 'b',
         pi: pier, bn: st.bn, kb: w.kb, hom: w.hom ? 1 : 0, thr,
         ign: s.id === 'pistol' && st.ign > 0,
+        sgn: st.ign > 0 && st.boom > 0 ? 1 : 0,
         wid: s.id,
         hit: (pier > 0 || w.ty === 'flame') ? new Set() : null,
         boom: w.boom ? { r: w.boom.r * (s.id === 'rocket' ? st.rkR : 1), d: w.boom.d * st.dmg * (s.id === 'rocket' ? st.rkD : 1) } : null,
@@ -3407,7 +3451,7 @@ function dmgE(e, dm, dir, kb, crit, si) {
     if (a > 0) { dm *= 1 - a; arm = true; }
   }
   if (isFrz(e)) dm *= 1.25 + st.fd;
-  if (st.ex > 0 && e.hp < e.mhp * .35) dm *= 1 + st.ex;
+  if (st.ex > 0 && e.hp < e.mhp * (hasSyg('reckoning') ? .5 : .35)) dm *= 1 + st.ex;
   e.hp -= dm;
   e.fl = .12;
   e.aggroT = 5;
@@ -3483,7 +3527,7 @@ function killE(e, dir) {
   if (!e.amb) W.kl++;
   if (e.zom) zK++;
   const fz = isFrz(e), mu = cmb();
-  score += Math.round(e.sc * mu * DIF[set.diff].sc * (fz ? 1.15 : 1) * (1 + NG * .5));
+  score += Math.round(e.sc * mu * DIF[set.diff].sc * (fz ? 1.15 : 1) * (1 + NG * .5) * (1 + CURS.length * .35));
   combo++;
   comboT = 3.4;
   bestC = Math.max(bestC, combo);
@@ -3507,7 +3551,8 @@ function killE(e, dir) {
     scorch(e.x, e.y, 22);
   }
   if (fz) { ice(e.x, e.y, e.r > 20 ? 14 : 8); S.shat(); }
-  if (P.st.vamp > 0 && !P.dead && P.fury <= 0) healPassive(P.st.vamp);
+  if (P.st.vamp > 0 && !P.dead && (P.fury <= 0 || hasSyg('thirst')))
+    healPassive(P.st.vamp * (P.fury > 0 ? .5 : 1));
 
   const n = e.sup ? 22 : e.boss ? 12 : e.el ? 7 : e.r > 20 ? 4 : 2;
   for (let i = 0; i < n; i++) orb(e.x, e.y, e.xp / n, rnd(0, TAU), rnd(30, 120));
@@ -6508,9 +6553,39 @@ function drawFin() {
   cx.fillRect(0, h - bar, w, bar);
 }
 
+/* проклятия NG+ — «Условия Валида» */
+function renderCur() {
+  const row = $('curRow');
+  row.style.display = '';
+  row.innerHTML = '';
+  CURSES.forEach((c, i) => {
+    const on = CURSEL.includes(c.i);
+    const sp = document.createElement('span');
+    sp.style.cssText = 'display:inline-block;margin:4px 5px 0;padding:5px 12px;border:1px solid ' +
+      (on ? C.hot : 'rgba(255,255,255,.22)') + ';border-radius:14px;font-size:12px;cursor:pointer;user-select:none;color:' +
+      (on ? C.hot : '#8d958f') + ';background:' + (on ? 'rgba(255,45,63,.12)' : 'rgba(0,0,0,.25)');
+    sp.textContent = (i + 1) + ' · ' + c.n;
+    sp.title = c.d + ' · +35% к очкам';
+    sp.addEventListener('click', () => {
+      CURSEL = CURSEL.includes(c.i) ? CURSEL.filter(x => x !== c.i) : CURSEL.concat(c.i);
+      renderCur();
+      S.perk();
+    });
+    row.appendChild(sp);
+  });
+  const hint = document.createElement('div');
+  hint.style.cssText = 'opacity:.55;font-size:11px;margin-top:6px';
+  hint.textContent = 'Условия Валида — проклятия следующего кольца, каждое +35% к очкам';
+  row.appendChild(hint);
+  $('bNg').textContent = 'Продолжить NG+' + (NG + 1) + ' · очки ×' +
+    ((1 + (NG + 1) * .5) * (1 + .35 * CURSEL.length)).toFixed(1);
+}
+
 /* NG+: новый круг кампании с сохранением героя */
 function startNG() {
   if (state !== 'gameover') return;
+  CURS = CURSEL.slice();
+  CURSEL = [];
   NGHERO = {
     cls: P.cls, slots: P.slots, smax: P.smax, sl: P.sl,
     st: P.st, lvl: P.lvl, xp: P.xp, need: P.need, pk: P.pk, over: P.over || 0
@@ -6543,10 +6618,10 @@ function gameWin() {
     $('wnTime').textContent = fmt(runT);
     $('wnLvl').textContent = P.lvl;
     $('wnNg').textContent = NG > 0 ? 'NG+' + NG : '—';
-    const nb = $('bNg');
-    nb.style.display = '';
-    nb.textContent = 'Продолжить NG+' + (NG + 1) + ' · очки ×' + (1 + (NG + 1) * .5).toFixed(1);
-    $('wnHint').textContent = 'R — новая кампания · N — продолжить NG+';
+    CURSEL = [];
+    $('bNg').style.display = '';
+    renderCur();
+    $('wnHint').textContent = 'R — новая кампания · N — NG+ · 1–4 — проклятия';
     showGrade('wn', true);
   } catch (err) { reportErr(err); }
   S.perk();
@@ -7004,7 +7079,7 @@ function spawn(ty, x, y, o) {
   const e = {
     id: eid++, ty, x, y, vx: 0, vy: 0, gen, vr: eid % 3, lin: o.lin || 0,
     r: o.r || t.r, hp: o.hp || t.hp * hs, mhp: o.hp || t.hp * hs,
-    sp: (o.sp || t.sp) * d.spd * rnd(.94, 1.06), dm: t.dm * (1 + NG * .3),
+    sp: (o.sp || t.sp) * d.spd * rnd(.94, 1.06) * (CURS.includes('speed') ? 1.25 : 1), dm: t.dm * (1 + NG * .3),
     sc: o.sc || Math.round(t.sc * Math.pow(.66, gen - 1)),
     xp: o.xp || Math.max(1, Math.round(t.xp * Math.pow(.7, gen - 1))),
     c: t.c, dk: t.dk, ey: t.ey,
@@ -7052,8 +7127,8 @@ function spawn(ty, x, y, o) {
   }
 
   /* элитные аффиксы с 5-й волны: обычный враг мутирует — «Горящий», «Стужа» или «Хамелеон» */
-  if (W.n >= 5 && gen === 1 && !e.grom && !t.boss && !t.sup && !t.great && !t.serp && !t.cl && !e.chim &&
-      !o.hp && !o.noG && afxLeft > 0 && Math.random() < .07) {
+  if ((W.n >= 5 || CURS.includes('mut')) && gen === 1 && !e.grom && !t.boss && !t.sup && !t.great && !t.serp && !t.cl && !e.chim &&
+      !o.hp && !o.noG && afxLeft > 0 && Math.random() < (CURS.includes('mut') ? .14 : .07)) {
     afxLeft--;
     const ak = ['burn', 'frost', 'cham'][(Math.random() * 3) | 0];
     e.afx = ak;
@@ -7379,7 +7454,10 @@ function updE(e, dt) {
   }
 
   let ch = 1;
-  if (P.st.ch > 0 && dd < 220) ch = 1 - P.st.ch;
+  if (P.st.ch > 0) {
+    const syz = hasSyg('zero');
+    if (dd < (syz ? 300 : 220)) ch = 1 - P.st.ch - (syz ? .1 : 0);
+  }
   /* разряд Ранца MK2: замедление 33% */
   if (e.zs > 0) { e.zs -= dt; ch *= .67; }
 
@@ -8085,7 +8163,7 @@ function plan(n) {
 
 function comp(n, pl, boost) {
   const d = DIF[set.diff];
-  let bud = Math.round((10 + n * 5.6) * d.cnt * (boost || 1));
+  let bud = Math.round((10 + n * 5.6) * d.cnt * (boost || 1) * (CURS.includes('horde') ? 1.3 : 1));
   const pool = [{ t: 'crawler', c: 1, w: 10 }];
   if (n >= 2) pool.push({ t: 'runner', c: 1.1, w: 8 }, { t: 'thief', c: 1.4, w: 3.4 });
   if (n >= 3) pool.push({ t: 'spitter', c: 1.7, w: 5 },
@@ -8502,10 +8580,12 @@ function thermoPool(x, y) {
 
 /* перк пиромана «Огненный след»: за рывком дорога горит 3 сек, 5 урона/сек */
 function fireTrailPool(x, y) {
-  MG.push({ x: cl(x, 40, AR.w - 40), y: cl(y, 40, AR.h - 40), r: 24, l: 3, ml: 3, t: 0, ph: rnd(0, TAU), dps: 5, tk: .2 });
+  const sym = hasSyg('magmatrail');
+  MG.push({ x: cl(x, 40, AR.w - 40), y: cl(y, 40, AR.h - 40), r: sym ? 36 : 24, l: sym ? 6 : 3, ml: sym ? 6 : 3, t: 0, ph: rnd(0, TAU), dps: sym ? 10 : 5, tk: .2 });
   if (MG.length > 20) MG.shift();
-  light(x, y, 90, C.ember, .35);
+  light(x, y, sym ? 130 : 90, C.ember, .35);
   first('ftrail', 'Огненный след: дорога за рывком горит — 5 урона в секунду', C.ember);
+  if (sym) first('symtrail', 'СИНЕРГИЯ «Магма-след»: дорога рывка — лужа магмы (10 урона/сек, 6 сек)', C.gold);
 }
 
 function updMagma(dt) {
@@ -9655,7 +9735,12 @@ function updBullets(dt) {
         if (!b.ally) hits++;
         if (b.burst) { bfgBurst(b.x, b.y, b.burst); dead = true; }
         else if (b.boom) { explode(b.x, b.y, b.boom.r, b.boom.d, C.ember, false); dead = true; }
-        else if (b.frag > 0) explode(b.x, b.y, 46, b.dm * .35, C.ember, false);
+        else if (b.frag > 0) {
+          explode(b.x, b.y, 46, b.dm * .35, C.ember, false);
+          if (b.sgn && !b.ally) near(b.x, b.y, 80, o => {
+            if (!o.dead && !o.great) { o.pb = BURN_T; o.pbt = .25; o.pds = BURN_DPS; }
+          });
+        }
         if (b.t === 'flame' && !h.great) { h.burn = Math.max(h.burn, 1.6); h.bt = .1; }
         if (b.t === 'ann' && !h.great) { h.burn = Math.max(h.burn, 1.2); h.bt = .1; h.pb = BURN_T; h.pbt = .25; }
         if (b.ign && !h.great) { h.pb = BURN_T; h.pbt = .25; h.pds = (P.cls === 'engineer' && P.engBurn) ? 10 : BURN_DPS; }
@@ -9685,6 +9770,14 @@ function updBullets(dt) {
                 b.vy = Math.sin(a) * s;
                 b.pi = 0;
                 b.l = Math.max(b.l, .5);
+                if (hasSyg('shatter') && !b.ally) {
+                  const sp0 = Math.hypot(b.vx, b.vy) || 220;
+                  for (let k = -1; k <= 1; k += 2)
+                    B.push({ x: b.x, y: b.y, px: b.x, py: b.y,
+                      vx: Math.cos(a + k * .55) * sp0 * .85, vy: Math.sin(a + k * .55) * sp0 * .85,
+                      dm: b.dm * .4, r: Math.max(2, b.r * .7), l: .35, c: b.c, t: b.t,
+                      pi: 0, bn: 0, kb: b.kb || 0, hit: null, wid: b.wid });
+                }
               } else dead = true;
             } else dead = true;
           }
@@ -9775,7 +9868,8 @@ function updBullets(dt) {
    25. ПОДБОР ОПЫТА И БОНУСОВ
    ══════════════════════════════════════════════════════════════ */
 function updPick(dt) {
-  const mr = 92 * P.st.mag;
+  let mr = 92 * P.st.mag;
+  if (hasSyg('line')) mr *= 1.5;
 
   for (let i = OR.length - 1; i >= 0; i--) {
     const o = OR[i];
@@ -9784,7 +9878,7 @@ function updPick(dt) {
     const d = Math.hypot(P.x - o.x, P.y - o.y);
     if (d < mr && !P.dead) {
       const a = Math.atan2(P.y - o.y, P.x - o.x);
-      const pl = lp(760, 240, cl(d / mr, 0, 1));
+      const pl = lp(760, 240, cl(d / mr, 0, 1)) * (hasSyg('line') ? 1.6 : 1);
       o.vx = lp(o.vx, Math.cos(a) * pl, 1 - Math.pow(.001, dt));
       o.vy = lp(o.vy, Math.sin(a) * pl, 1 - Math.pow(.001, dt));
     } else {
@@ -13002,16 +13096,24 @@ function openDraft(core) {
   b.innerHTML = '';
   opts.forEach((p, i) => {
     const have = P.pk[p.i] || 0;
+    const sgC = sygFor(p.i)[0];
     const d = document.createElement('div');
     d.className = 'card';
     d.style.color = p.c;
     d.innerHTML =
       `<span class=key>${i + 1}</span><div class=ic>${svg(p.ic)}</div>` +
       `<div class=rr style="color:${RAR[p.r]}">${p.r}</div><h3>${p.n}</h3><p>${p.d}</p>` +
-      `<div class=pi>${Array.from({ length: p.m }, (_, k) => `<i class="${k < have ? 'f' : ''}"></i>`).join('')}</div>`;
+      `<div class=pi>${Array.from({ length: p.m }, (_, k) => `<i class="${k < have ? 'f' : ''}"></i>`).join('')}</div>` +
+      (sgC ? `<div class=sg style="color:${C.gold};margin-top:8px;font-size:11px;line-height:1.35">⨯ СИНЕРГИЯ: ${sgC.n} — ${sgC.d}</div>` : '');
     d.addEventListener('click', () => {
       P.pk[p.i] = (P.pk[p.i] || 0) + 1;
       p.f(P.st, P);
+      for (const sg of sygNew(p.i)) {
+        toast('СИНЕРГИЯ: ' + sg.n, C.gold);
+        dtx(P.x, P.y - 52, sg.n.toUpperCase(), C.gold, true);
+        ring(P.x, P.y, 150, C.gold, .5);
+        S.pdrop();
+      }
       if (p.i === 'backpack' && P.pk[p.i] === 1) P.bpc = bpi();
       if (p.i === 'backpack' && P.pk[p.i] === 3) {
         toast('Открыт элитный перк: Ранец MK2', C.volt);
@@ -13250,6 +13352,7 @@ function startRun(keep) {
     P.dead = false;
   } else {
     NG = 0;
+    CURS = [];
     P.st = base();
     P.hp = P.st.maxHp;
     P.dead = false;
@@ -13281,6 +13384,7 @@ function startRun(keep) {
   if (NG > 0) {
     banner('КОЛЬЦО ' + (NG + 1) + ' · NG+' + NG,
       'враги: HP ×' + (1 + NG * .55).toFixed(2) + ' · урон ×' + (1 + NG * .3).toFixed(2) + ' · очки ×' + (1 + NG * .5).toFixed(1), C.vamp);
+    if (CURS.length) banner('УСЛОВИЯ ВАЛИДА', CURSES.filter(c => CURS.includes(c.i)).map(c => c.n).join(' · '), C.hot);
   } else {
     banner('КРИМСОН-7', 'авария · шлюзы открыты', C.lab);
   }
