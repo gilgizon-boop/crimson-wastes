@@ -515,6 +515,8 @@ select{width:100%;font-family:var(--D);font-size:14px;letter-spacing:.1em;paddin
 .bcard h4{margin:0;font-family:var(--D);font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--bone)}
 .bcard p{margin:0;color:var(--ash);line-height:1.35}
 .bcard .gv{color:var(--ember)}
+.bcard.achg{border-color:rgba(255,204,51,.5);box-shadow:0 0 14px rgba(255,204,51,.12)}
+.bcard.achg h4{color:var(--gold)}
 html,body{height:100%}
 @supports (height:100dvh){html,body{height:100dvh}}
 .screen,.si,.panel,#status,#perks,#ally{touch-action:pan-y;overscroll-behavior:contain}
@@ -699,7 +701,7 @@ html,body{height:100%}
       <div>
         <div class=kick>Объект КРИМСОН-7 · карантин прорван</div>
         <h1 class=title>Crimson<span>Wastes</span></h1>
-        <div style="opacity:.5;font-size:11px;letter-spacing:.6px;margin-top:6px">BUILD v59 · модификаторы оружия: 7 видов на стволах из лута (25%) — обжигающий, пробивной, скорострельный, тяжёлый, лёгкий, расточительный, морозный (12% заморозка, даже боссы); инженер прикручивает мод подбором такого же ствола (шанс 1 из 3) · · события между волнами: сброс груза (метка на карте + лут), рой с края карты, радиационный выброс (зона жжёт, в центре добыча), одичавший мутант-элита · · погода: циклы ясно/ливень — в дождь земля скользкая и рывок длиннее, гроза с молниями и вспышками · мёртвые деревья с голыми ветками · облик классов: Штурмовик — сталь и красная бандана, Пироман — топливные баллоны за спиной и маска-сварщик с живым отсветом, Инженер — жёлтая каска и дрон-док · сочно: дым и гильзы от стволов (гильзы остаются на земле), ударная волна и микрозамедление на смерти элиток/боссов, крен камеры от полученного урона, ярче искры по броне · забег дня: сид из даты — карта и волны у всех одинаковы, одна жизнь, рекорд дня по очкам · HUD полупрозрачен, когда герой под ним · синергии перков: 10 пар — уникальный эффект, когда взяты оба перка (подсказка ⨯ на карточке выбора) · проклятия NG+ «Условия Валида» (+35% очков за каждое) · NG+: продолжение кампании с героем · элитные аффиксы с 5-й волны · грейды S/A/B/C · «Пекло» пиромана переживает смерть</div>
+        <div style="opacity:.5;font-size:11px;letter-spacing:.6px;margin-top:6px">BUILD v60 · ачивки с наградами: 10 достижений — счётчики копятся между забегами (убийства, боссы, забеги, дропы, «Оса», огнемёт, заморозка, турели/дроны, победа, доработки инженера), награды постоянные: урон, HP, откат рывка, радиус сбора, темп «Осы», реген, заморозка сферы, урон турелей, аптечка на старте, доработка 1/2; экран «Достижения» в архиве операции · · модификаторы оружия: 7 видов на стволах из лута (25%) — обжигающий, пробивной, скорострельный, тяжёлый, лёгкий, расточительный, морозный (12% заморозка, даже боссы); инженер прикручивает мод подбором такого же ствола (шанс 1 из 3) · · события между волнами: сброс груза (метка на карте + лут), рой с края карты, радиационный выброс (зона жжёт, в центре добыча), одичавший мутант-элита · · погода: циклы ясно/ливень — в дождь земля скользкая и рывок длиннее, гроза с молниями и вспышками · мёртвые деревья с голыми ветками · облик классов: Штурмовик — сталь и красная бандана, Пироман — топливные баллоны за спиной и маска-сварщик с живым отсветом, Инженер — жёлтая каска и дрон-док · сочно: дым и гильзы от стволов (гильзы остаются на земле), ударная волна и микрозамедление на смерти элиток/боссов, крен камеры от полученного урона, ярче искры по броне · забег дня: сид из даты — карта и волны у всех одинаковы, одна жизнь, рекорд дня по очкам · HUD полупрозрачен, когда герой под ним · синергии перков: 10 пар — уникальный эффект, когда взяты оба перка (подсказка ⨯ на карточке выбора) · проклятия NG+ «Условия Валида» (+35% очков за каждое) · NG+: продолжение кампании с героем · элитные аффиксы с 5-й волны · грейды S/A/B/C · «Пекло» пиромана переживает смерть</div>
         <div class=drip></div>
         <div class="mobseg" id=dSeg3>
           <span class=lbl>Сложность</span>
@@ -792,6 +794,7 @@ html,body{height:100%}
           <button class=btn id=bBest2>Бестиарий</button>
           <button class=btn id=bArm>Вооружение</button>
           <button class=btn id=bSk>Способности</button>
+          <button class=btn id=bAch>Достижения</button>
         </div>
         <div class=mnote>Монстры, встреченные в бою · характеристики стволов и их апгрейды · все перки по редкости</div>
       </div>
@@ -937,6 +940,17 @@ html,body{height:100%}
   </div>
 </div>
 
+<div class=screen id=ach>
+  <div class=si>
+    <div class=panel>
+      <div class=sh>Достижения</div>
+      <p class=sub>Ветеранские награды «КРИМСОН-7». Счётчики копятся между забегами — выполнил условие, и награда работает во всех следующих забегах.</p>
+      <div class=bgrid id=achGrid></div>
+      <div class=pact><button class="btn primary" id=bAchBack>Назад</button></div>
+    </div>
+  </div>
+</div>
+
 <div class=screen id=draft>
   <div class=si>
     <div class=dh>
@@ -1056,6 +1070,52 @@ const prefersReduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motio
 let BEST = ST.get('best', {});
 let MAST = ST.get('mastery', {});
 if (!MAST || typeof MAST !== 'object' || Array.isArray(MAST)) MAST = {};
+/* ── ДОСТИЖЕНИЯ: счётчики между забегами, награды постоянны ── */
+const ACHDEFS = [
+  { i:'k500',      n:'Стрелок',            d:'Уничтожите 500 врагов',                        r:'+5% урона',                 ck:'kills',  cn:500 },
+  { i:'boss10',    n:'Головорез',        d:'Убейте 10 боссов и Левиафанов',          r:'+20 макс. HP',              ck:'boss',   cn:10 },
+  { i:'runs10',    n:'Ходок',              d:'Завершите 10 забегов (победа или смерть)', r:'−10% откат рывка',      ck:'runs',   cn:10 },
+  { i:'drop100',   n:'Мародёр',            d:'Подберите 100 предметов снабжения',      r:'+20% радиус сбора',    ck:'drops',  cn:100 },
+  { i:'wasp200',   n:'Оса: ветеран',    d:'Убейте 200 врагов из «Осы»',             r:'+10% темп «Осы»',       ck:'wasp',   cn:200 },
+  { i:'fire150',   n:'Поджигатель',      d:'Убейте 150 врагов огнемётом',            r:'+1 HP/с регена',          ck:'fire',   cn:150 },
+  { i:'frozen100', n:'Ледоруб',            d:'Убейте 100 замороженных врагов',         r:'+2 с заморозки сферы',  ck:'frozen', cn:100 },
+  { i:'turret30',  n:'Техник',              d:'Убейте 30 врагов турелями и дронами',    r:'+10% урон турелей',    ck:'turret', cn:30 },
+  { i:'win1',      n:'Спаситель',          d:'Победите в кампании — реактор погашен',  r:'аптечка на старте',       ck:'wins',   cn:1 },
+  { i:'engmod5',   n:'Мастер доработок', d:'Инженером: 5 успешных доработок',     r:'шанс доработки 1/3 → 1/2', ck:'engmod', cn:5 }
+];
+let ACH = ST.get('ach', null);
+if (!ACH || typeof ACH !== 'object' || Array.isArray(ACH)) ACH = { c: {}, got: {} };
+if (!ACH.c || typeof ACH.c !== 'object' || Array.isArray(ACH.c)) ACH.c = {};
+if (!ACH.got || typeof ACH.got !== 'object' || Array.isArray(ACH.got)) ACH.got = {};
+const achSave = () => ST.set('ach', ACH);
+const achHas = id => !!ACH.got[id];
+function achCount(key, n) {
+  ACH.c[key] = (ACH.c[key] || 0) + (n === undefined ? 1 : n);
+  for (let i = 0; i < ACHDEFS.length; i++) {
+    const d = ACHDEFS[i];
+    if (d.ck === key && !ACH.got[d.i] && ACH.c[key] >= d.cn) achAward(d.i);
+  }
+}
+function achAward(id) {
+  if (ACH.got[id]) return;
+  ACH.got[id] = 1;
+  achSave();
+  const d = ACHDEFS.find(x => x.i === id);
+  try {
+    if (d) { toast('ДОСТИЖЕНИЕ: ' + d.n + ' — ' + d.r, C.gold); S.perk(); }
+    if (P && P.st && state === 'playing') achApply(P.st);
+  } catch (e) {}
+}
+function achApply(st) {
+  if (achHas('k500')) st.dmg += .05;
+  if (achHas('boss10')) st.maxHp += 20;
+  if (achHas('runs10')) st.dcd *= .9;
+  if (achHas('drop100')) st.mag += .2;
+  if (achHas('wasp200')) st.pfr += .1;
+  if (achHas('fire150')) st.reg += 1;
+  if (achHas('frozen100')) st.fb += 2;
+  if (achHas('turret30')) st.td += .1;
+}
 let RUNK = {};
 let DISC = ST.get('disc', {});
 if (!DISC || typeof DISC !== 'object' || Array.isArray(DISC)) DISC = {};
@@ -1964,7 +2024,7 @@ const P = {
 };
 
 function base() {
-  return {
+  const st = {
     dmg:1, rate:1, spd:1, spdFlat:0, maxHp:100, reg:0, vamp:0,
     pi:0, bn:0, sz:1, boom:0, mag:1, dcd:2.1, dd:1, crit:.05,
     th:0, mu:0, luck:1, xp:1, ex:0, ch:0, ac:0, ir:0, is:0,
@@ -1973,6 +2033,8 @@ function base() {
     smS:1, smR:1, grN:0, grP:0, mgH:0, mgD:1, ioD:1, ioR:1, rkR:1, rkD:1, rlD:1, rlR:1, lnC:0, lnD:1, bfN:0, bfD:1,
     thS:1, thL:1, thD:1, thM:0, fbt:0, ann:0, ftr:0
   };
+  achApply(st);
+  return st;
 }
 P.st = base();
 
@@ -2076,7 +2138,7 @@ addEventListener('keydown', e => {
     if (k === 'r' || k === 'enter' || k === ' ') { restartSame(); return; }
   }
   if (state === 'menu' && (k === 'enter' || k === ' ')) {
-    if (['best', 'arms', 'skl'].some(id => $(id).classList.contains('on'))) {
+    if (['best', 'arms', 'skl', 'ach'].some(id => $(id).classList.contains('on'))) {
       if (k === 'enter' || k === 'escape') screens('menu');
       return;
     }
@@ -2492,7 +2554,8 @@ function giveW(id, am, mod) {
   /* Инженер: подобрал такой же ствол, что уже в экипировке — шанс 1/3 прикрутить модификатор */
   if (P.cls === 'engineer' && id !== 'flame42' && am !== Infinity) {
     const dup = P.slots.find(q => q && q.id === id && !q.mod);
-    if (dup && Math.random() < 1 / 3) {
+    if (dup && Math.random() < (achHas('engmod5') ? .5 : 1 / 3)) {
+      achCount('engmod');
       dup.mod = wmodRoll();
       if (dup.mod === 'big') applyBig(dup);
       syncSlots(true);
@@ -2502,7 +2565,7 @@ function giveW(id, am, mod) {
       ring(P.x, P.y, 130, WMODS[dup.mod].c, .5);
       return;
     }
-    if (dup) toast('Доработка не удалась (шанс 1 из 3) — ствол пойдёт по обычной схеме', C.steel);
+    if (dup) toast('Доработка не удалась (шанс 1 из ' + (achHas('engmod5') ? 2 : 3) + ') — ствол пойдёт по обычной схеме', C.steel);
   }
   if (P.cls === 'engineer' && (WP[id].t >= 3 || id === 'flame')) { engPickup(id); return; }
   if (!DISC[id]) {
@@ -3595,6 +3658,9 @@ function killE(e, dir) {
   if (!e.amb) W.kl++;
   if (e.zom) zK++;
   const fz = isFrz(e), mu = cmb();
+  achCount('kills');
+  if (e.boss || e.sup) achCount('boss');
+  if (fz) achCount('frozen');
   score += Math.round(e.sc * mu * DIF[set.diff].sc * (fz ? 1.15 : 1) * (1 + NG * .5) * (1 + CURS.length * .35));
   combo++;
   comboT = 3.4;
@@ -6670,6 +6736,7 @@ function startNG() {
 function gameWin() {
   if (state === 'gameover') return;
   state = 'gameover';
+  achCount('runs'); achCount('wins');
   DAILY.on = false;
   dailyUnpatch();
   drafts = 0;
@@ -9948,6 +10015,8 @@ function updBullets(dt) {
         }
         if (b.thr) thunderArc(b.x, b.y, h, b.thr, dm, b.hit);
         dmgE(h, dm, dir, b.kb, crit, si);
+        if (h.dead && !b.ally) { if (isFl(b.wid)) achCount('fire'); else if (b.wid === 'pistol') achCount('wasp'); }
+        if (h.dead && b.ally) achCount('turret');
         if (!b.ally && b.wid === 'pistol' && P.cls === 'engineer' && P.engZap && !h.great)
           chainStrike(b.x, b.y, 3, 420, 220, b.dm * .8, C.volt);
         spark(b.x, b.y, b.t === 'plasma' ? 6 : 3, b.c, dir + Math.PI);
@@ -10112,6 +10181,7 @@ function updPick(dt) {
       k.y += Math.sin(a) * 150 * dt;
     }
     if (d < 30 && !P.dead && !k.np) {
+      achCount('drops');
       if (k.k === 'weapon') giveW(k.w, k.am, k.wm);
       else if (k.k === 'ammo') {
         let t = P.slots[P.sl];
@@ -13612,7 +13682,7 @@ $('bSkip').addEventListener('click', () => {
    31. ПОТОК ИГРЫ
    ══════════════════════════════════════════════════════════════ */
 function screens(id) {
-  ['menu', 'cls', 'pause', 'draft', 'over', 'pick', 'best', 'arms', 'skl', 'win', 'surv', 'mut'].forEach(s => {
+  ['menu', 'cls', 'pause', 'draft', 'over', 'pick', 'best', 'arms', 'skl', 'ach', 'win', 'surv', 'mut'].forEach(s => {
     const e = $(s);
     if (e) { e.classList.toggle('on', s === id); e.setAttribute('aria-hidden', String(s !== id)); }
   });
@@ -13842,6 +13912,7 @@ function startRun(keep) {
   resize();
   state = 'playing';
   S.int = 1;
+  if (achHas('win1')) drop(P.x + 50, P.y, 'health');
   startWave(1);
   if (NG > 0) {
     banner('КОЛЬЦО ' + (NG + 1) + ' · NG+' + NG,
@@ -14018,6 +14089,7 @@ function startSurv(map) {
   resize();
   state = 'playing';
   S.int = 1;
+  if (achHas('win1')) drop(P.x + 50, P.y, 'health');
   startWave(1);
   if (DAILY.on) banner('ЗАБЕГ ДНЯ ' + dayLabel(), 'карта и волны дня у всех одинаковы · одна жизнь', C.gold);
   banner('ВЫЖИВАНИЕ · ' + SURVN[map].toUpperCase(), 'волны без конца · воскрешений нет', C.hot);
@@ -14087,6 +14159,7 @@ function showGrade(pre, win) {
 function gameOver() {
   if (state === 'gameover') return;
   state = 'gameover';
+  achCount('runs');
   { const ups = commitMastery(); if (ups.length) toast('Мастерство растёт: ' + ups.join(', '), C.acid); }
   drafts = 0;
   screens('over');
@@ -14341,6 +14414,26 @@ function openSkl() {
   screens('skl');
 }
 
+/* Достижения: сетка 10 карточек с прогрессом */
+function renderAch() {
+  const g = $('achGrid');
+  g.innerHTML = ACHDEFS.map(d => {
+    const got = achHas(d.i);
+    const c = Math.min(ACH.c[d.ck] || 0, d.cn);
+    return '<div class="bcard' + (got ? ' achg' : ' lock') + '">' +
+      '<h4>' + (got ? '★ ' : '') + d.n + '</h4>' +
+      '<p>' + d.d + '</p>' +
+      '<p class=gv>Награда: ' + d.r + (got ? ' — получена' : '') + '</p>' +
+      '<p style="color:' + (got ? C.gold : 'var(--ash)') + '">Прогресс: ' + c.toLocaleString('ru-RU') + ' / ' + d.cn.toLocaleString('ru-RU') + '</p>' +
+      '</div>';
+  }).join('');
+}
+
+function openAch() {
+  renderAch();
+  screens('ach');
+}
+
 /* ══════════════════════════════════════════════════════════════
    33. НАСТРОЙКИ
    ══════════════════════════════════════════════════════════════ */
@@ -14430,6 +14523,8 @@ $('bBest').addEventListener('click', () => openBest('pause'));
 $('bBest2').addEventListener('click', () => openBest('menu'));
 $('bArm').addEventListener('click', openArms);
 $('bSk').addEventListener('click', openSkl);
+$('bAch').addEventListener('click', openAch);
+$('bAchBack').addEventListener('click', () => screens('menu'));
 $('storyHead').addEventListener('click', () => $('storyPanel').classList.toggle('collapsed'));
 $('bBack2').addEventListener('click', () => screens('menu'));
 $('bBack3').addEventListener('click', () => screens('menu'));
