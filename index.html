@@ -190,6 +190,9 @@ body{overscroll-behavior:none;touch-action:none}
 @keyframes rb{40%{box-shadow:0 0 26px rgba(255,204,51,.8)}}
 
 #slots{display:flex;gap:8px}
+/* HUD полупрозрачен, когда герой проходит под ним */
+#slots,#mmW,#perks,#pleft,#pright,#status{transition:opacity .3s}
+#slots.hudfade,#mmW.hudfade,#perks.hudfade,#pleft.hudfade,#pright.hudfade,#status.hudfade{opacity:.28}
 .slot{width:132px;padding:7px 9px;background:linear-gradient(158deg,rgba(30,14,18,.9),rgba(9,4,6,.92));border:1px solid rgba(185,164,156,.2);position:relative;transition:.15s;cursor:pointer;pointer-events:auto;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
 .slot.active{border-color:var(--hot);box-shadow:0 0 26px rgba(255,45,63,.32);transform:translateY(-3px)}
 .slot.empty{opacity:.4;border-style:dashed}
@@ -696,7 +699,7 @@ html,body{height:100%}
       <div>
         <div class=kick>Объект КРИМСОН-7 · карантин прорван</div>
         <h1 class=title>Crimson<span>Wastes</span></h1>
-        <div style="opacity:.5;font-size:11px;letter-spacing:.6px;margin-top:6px">BUILD v53 · синергии перков: 10 пар — уникальный эффект, когда взяты оба перка (подсказка ⨯ на карточке выбора) · проклятия NG+ «Условия Валида» (+35% очков за каждое) · NG+: продолжение кампании с героем · элитные аффиксы с 5-й волны · грейды S/A/B/C · «Пекло» пиромана переживает смерть</div>
+        <div style="opacity:.5;font-size:11px;letter-spacing:.6px;margin-top:6px">BUILD v53.1 · HUD полупрозрачен, когда герой под ним · синергии перков: 10 пар — уникальный эффект, когда взяты оба перка (подсказка ⨯ на карточке выбора) · проклятия NG+ «Условия Валида» (+35% очков за каждое) · NG+: продолжение кампании с героем · элитные аффиксы с 5-й волны · грейды S/A/B/C · «Пекло» пиромана переживает смерть</div>
         <div class=drip></div>
         <div class="mobseg" id=dSeg3>
           <span class=lbl>Сложность</span>
@@ -12731,6 +12734,21 @@ function syncSlots(force) {
   }
 }
 
+/* HUD под героем: блоки, перекрытые персонажем, становятся полупрозрачными */
+const HUD_FADE = ['slots', 'mmW', 'perks', 'pleft', 'pright', 'status'];
+function hudFadeCheck() {
+  const px = (P.x - cam.x) * cam.z + cam.sx;
+  const py = (P.y - cam.y) * cam.z + cam.sy;
+  for (const id of HUD_FADE) {
+    const el = document.getElementById(id);
+    if (!el) continue;
+    const r = el.getBoundingClientRect();
+    const on = r.width > 0 && r.height > 0 &&
+      px > r.left - 8 && px < r.right + 8 && py > r.top - 8 && py < r.bottom + 8;
+    if (on !== el.classList.contains('hudfade')) el.classList.toggle('hudfade', on);
+  }
+}
+
 function syncPerks() {
   const b = $('perks');
   b.innerHTML = '';
@@ -12942,6 +12960,7 @@ function syncHUD(dt) {
   if (mT > .06) { mT = 0; drawMM(); }
   if (hT < .07) return;
   hT = 0;
+  hudFadeCheck();
 
   const tkBtn = $('tTank');
   if (tkBtn) {
