@@ -699,7 +699,7 @@ html,body{height:100%}
       <div>
         <div class=kick>Объект КРИМСОН-7 · карантин прорван</div>
         <h1 class=title>Crimson<span>Wastes</span></h1>
-        <div style="opacity:.5;font-size:11px;letter-spacing:.6px;margin-top:6px">BUILD v53.1 · HUD полупрозрачен, когда герой под ним · синергии перков: 10 пар — уникальный эффект, когда взяты оба перка (подсказка ⨯ на карточке выбора) · проклятия NG+ «Условия Валида» (+35% очков за каждое) · NG+: продолжение кампании с героем · элитные аффиксы с 5-й волны · грейды S/A/B/C · «Пекло» пиромана переживает смерть</div>
+        <div style="opacity:.5;font-size:11px;letter-spacing:.6px;margin-top:6px">BUILD v54 · забег дня: сид из даты — карта и волны у всех одинаковы, одна жизнь, рекорд дня по очкам · HUD полупрозрачен, когда герой под ним · синергии перков: 10 пар — уникальный эффект, когда взяты оба перка (подсказка ⨯ на карточке выбора) · проклятия NG+ «Условия Валида» (+35% очков за каждое) · NG+: продолжение кампании с героем · элитные аффиксы с 5-й волны · грейды S/A/B/C · «Пекло» пиромана переживает смерть</div>
         <div class=drip></div>
         <div class="mobseg" id=dSeg3>
           <span class=lbl>Сложность</span>
@@ -725,6 +725,11 @@ html,body{height:100%}
           <div class=mbtn>
             <button class="btn primary big" id=bSurv>Выживание</button>
             <p class=mdesc>Волны без конца: пригород, вход на базу, военная база. Рекорды по каждой карте, погиб — конец</p>
+          </div>
+          <div class=mbtn>
+            <button class="btn primary big" id=bDaily>Забег дня</button>
+            <p class=mdesc>Одинаковые карта и волны дня у всех · сид из даты · одна жизнь · рекорд дня — очки. Сложность и класс — из селекторов</p>
+            <p class=mdesc id=dailyRec style="color:#ffd9dc"></p>
           </div>
           <div class=mbtn>
             <button class="btn ghost" id=bHow>Управление</button>
@@ -1903,6 +1908,15 @@ const LAB = {
    воскрешений нет; рекорды по картам хранятся в ST 'survBest' */
 const SURV = { on: false, map: 1 };
 const SURVN = { 1: 'Пригород Кримсон-7', 2: 'Вход на базу', 3: 'Военная база' };
+/* ── v54: забег дня ── */
+const DAILY = { on: false, seed: 0, date: '', patched: false };
+const MR_ORIG = Math.random;
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function dayKey() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function dayLabel() { const d = new Date(); return String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0'); }
+function dailyUnpatch() { if (DAILY.patched) { Math.random = MR_ORIG; DAILY.patched = false; } }
+function dailyPatch() { Math.random = mulberry32(DAILY.seed); DAILY.patched = true; }
 const FIN = { on: false, ph: '', t: 0, boom: false, msg: false, end: false, shake: 0, debr: [] };
 let FAILTXT = '';    /* особый текст экрана поражения (не успел выбраться) */
 const tkPR = () => P.inTank ? TK.r * .92 : P.r;
@@ -6600,6 +6614,8 @@ function startNG() {
 function gameWin() {
   if (state === 'gameover') return;
   state = 'gameover';
+  DAILY.on = false;
+  dailyUnpatch();
   drafts = 0;
   { const ups = commitMastery(); if (ups.length) toast('Мастерство растёт: ' + ups.join(', '), C.acid); }
   screens('win');
@@ -13181,6 +13197,8 @@ function screens(id) {
 }
 
 function reset() {
+  dailyUnpatch();
+  if (DAILY.on) dailyPatch();
   RUNK = {};
   PUD = [];
   if (P) { P.muts = []; P.engZap = false; P.engBurn = false; P.beltT = 0; P.smax = 0; P.flIdle = 0; P.flEmpty = false; P.ftrT = 0; P.mkT = 0; }
@@ -13471,6 +13489,8 @@ function startRun(keep) {
 }
 
 function attract() {
+  DAILY.on = false;
+  dailyUnpatch();
   reset();
   state = 'menu';
   S.int = 0;
@@ -13574,6 +13594,7 @@ function startSurv(map) {
   state = 'playing';
   S.int = 1;
   startWave(1);
+  if (DAILY.on) banner('ЗАБЕГ ДНЯ ' + dayLabel(), 'карта и волны дня у всех одинаковы · одна жизнь', C.gold);
   banner('ВЫЖИВАНИЕ · ' + SURVN[map].toUpperCase(), 'волны без конца · воскрешений нет', C.hot);
   banner('КЛАСС: ' + { assault: 'ШТУРМОВИК', pyro: 'ПИРОМАН', engineer: 'ИНЖЕНЕР' }[P.cls],
     CLSDESC[P.cls], C.amber);
@@ -13664,9 +13685,22 @@ function gameOver() {
     showGrade('ov', false);
     $('nrec').classList.toggle('on', rec);
     $('ovT').textContent = FAILTXT ? 'Не успел' : W.n >= 18 ? 'Легенда периметра' : 'Ты пал';
+    let dailyLine = '';
+    if (DAILY.on) {
+      const db = ST.get('dailyBest', null) || { date: '', s: 0, w: 0, k: 0 };
+      const prevS = (db && db.date === DAILY.date && typeof db.s === 'number') ? db.s : 0;
+      const recD = score > prevS;
+      if (recD) ST.set('dailyBest', { date: DAILY.date, s: score, w: W.n, k: kills });
+      dailyLine = recD
+        ? '<b style="color:#ffd9dc">Новый рекорд дня: ' + score.toLocaleString('ru-RU') + ' очков</b>'
+        : 'Рекорд дня: ' + prevS.toLocaleString('ru-RU') + ' очков';
+      DAILY.on = false;
+      dailyUnpatch();
+    }
     $('ovS').innerHTML =
       (FAILTXT ? FAILTXT + '<br>' : '') +
       (SURV.on ? '<b style="color:#ffd9dc">Режим выживания · ' + SURVN[SURV.map] + ' · волна ' + W.n + '</b><br>' : '') +
+      (dailyLine ? dailyLine + '<br>' : '') +
       'Зомби: ' + zK + ' · элита: ' + elK + ' · клонов: ' + clK +
       ' · левиафанов: ' + lvK + ' · великих змеев: ' + gsK +
       '<br>Точность ' + (shots ? Math.round(hits / shots * 100) : 0) +
@@ -13686,6 +13720,11 @@ function records() {
   $('recS').textContent = ((b && b.s) || 0).toLocaleString('ru-RU');
   $('recW').textContent = (b && b.w) || 0;
   $('recK').textContent = ((b && b.k) || 0).toLocaleString('ru-RU');
+  const dbr = ST.get('dailyBest', null);
+  const dr = $('dailyRec');
+  if (dr) dr.textContent = (dbr && dbr.date === dayKey() && typeof dbr.s === 'number')
+    ? 'Рекорд дня: ' + dbr.s.toLocaleString('ru-RU')
+    : '';
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -13975,6 +14014,8 @@ $('bAgain').addEventListener('click', restartSame);
 $('bNg').addEventListener('click', startNG);
 $('bAgain3').addEventListener('click', startRun);
 $('bSurv').addEventListener('click', openSurv);
+function startDaily() { DAILY.on = true; DAILY.date = dayKey(); DAILY.seed = hashStr('cw-daily-' + DAILY.date); startSurv(1); }
+$('bDaily').addEventListener('click', startDaily);
 $('bSurvBack').addEventListener('click', () => screens('menu'));
 document.querySelectorAll('#surv .svmap button').forEach(b => {
   b.addEventListener('click', () => startSurv(+b.dataset.map));
