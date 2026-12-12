@@ -587,14 +587,17 @@ html,body{height:100%}
 <style>
 /* ═══ Пип-бой: двухцветный зелёный фосфор + scanlines + свечение ═══ */
 #pipTint,#pipShade,#pipGlow,#pipScan{position:fixed;inset:0;pointer-events:none}
-#pipTint{z-index:9999;mix-blend-mode:color;background:#35ff70}
-#pipShade{z-index:9998;mix-blend-mode:multiply;background:#0d3a1c;opacity:.6}
-#pipGlow{z-index:9997;mix-blend-mode:screen;opacity:.10;
+#pipTint{z-index:9999;mix-blend-mode:color;background:#52ff8a}
+#pipShade{z-index:9998;mix-blend-mode:multiply;background:#0d3a1c;opacity:.28}
+#pipGlow{z-index:9997;mix-blend-mode:screen;opacity:.15;
   background:radial-gradient(ellipse at center,rgba(120,255,150,.9),transparent 72%)}
 #pipScan{z-index:9996;mix-blend-mode:multiply;background:
   repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 1px,transparent 1px 3px),
   radial-gradient(ellipse at center,transparent 60%,rgba(0,0,20,.30) 100%)}
-html{filter:grayscale(1) contrast(1.12) brightness(1.06)}
+html{filter:grayscale(1) brightness(1.5) contrast(1.15)}
+/* название и заголовки: яркий фосфор вместо тёмного градиента, иначе после обесцвечивания не видно */
+.title,.title span{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#8dffa6!important;filter:none;text-shadow:0 0 18px rgba(90,255,140,.5),0 0 5px rgba(190,255,210,.35)}
+.sh{text-shadow:0 0 12px rgba(90,255,140,.35)}
 body{animation:pipFlicker 4.2s infinite}
 @keyframes pipFlicker{0%,100%{opacity:1}50%{opacity:.99}}
 </style>
