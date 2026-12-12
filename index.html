@@ -699,7 +699,7 @@ html,body{height:100%}
       <div>
         <div class=kick>Объект КРИМСОН-7 · карантин прорван</div>
         <h1 class=title>Crimson<span>Wastes</span></h1>
-        <div style="opacity:.5;font-size:11px;letter-spacing:.6px;margin-top:6px">BUILD v57 · погода: циклы ясно/ливень — в дождь земля скользкая и рывок длиннее, гроза с молниями и вспышками · мёртвые деревья с голыми ветками · облик классов: Штурмовик — сталь и красная бандана, Пироман — топливные баллоны за спиной и маска-сварщик с живым отсветом, Инженер — жёлтая каска и дрон-док · сочно: дым и гильзы от стволов (гильзы остаются на земле), ударная волна и микрозамедление на смерти элиток/боссов, крен камеры от полученного урона, ярче искры по броне · забег дня: сид из даты — карта и волны у всех одинаковы, одна жизнь, рекорд дня по очкам · HUD полупрозрачен, когда герой под ним · синергии перков: 10 пар — уникальный эффект, когда взяты оба перка (подсказка ⨯ на карточке выбора) · проклятия NG+ «Условия Валида» (+35% очков за каждое) · NG+: продолжение кампании с героем · элитные аффиксы с 5-й волны · грейды S/A/B/C · «Пекло» пиромана переживает смерть</div>
+        <div style="opacity:.5;font-size:11px;letter-spacing:.6px;margin-top:6px">BUILD v58 · события между волнами: сброс груза (метка на карте + лут), рой с края карты, радиационный выброс (зона жжёт, в центре добыча), одичавший мутант-элита · · погода: циклы ясно/ливень — в дождь земля скользкая и рывок длиннее, гроза с молниями и вспышками · мёртвые деревья с голыми ветками · облик классов: Штурмовик — сталь и красная бандана, Пироман — топливные баллоны за спиной и маска-сварщик с живым отсветом, Инженер — жёлтая каска и дрон-док · сочно: дым и гильзы от стволов (гильзы остаются на земле), ударная волна и микрозамедление на смерти элиток/боссов, крен камеры от полученного урона, ярче искры по броне · забег дня: сид из даты — карта и волны у всех одинаковы, одна жизнь, рекорд дня по очкам · HUD полупрозрачен, когда герой под ним · синергии перков: 10 пар — уникальный эффект, когда взяты оба перка (подсказка ⨯ на карточке выбора) · проклятия NG+ «Условия Валида» (+35% очков за каждое) · NG+: продолжение кампании с героем · элитные аффиксы с 5-й волны · грейды S/A/B/C · «Пекло» пиромана переживает смерть</div>
         <div class=drip></div>
         <div class="mobseg" id=dSeg3>
           <span class=lbl>Сложность</span>
@@ -1840,6 +1840,9 @@ const RES = { left: 0, max: 0, drop: null }; /* drop = { x, y, slots } */
 const W = { n:0, tot:0, kl:0, q:[], st:0, ph:'idle', it:0, boss:null, sup:null, el:[] };
 const BF = { shield:0, speed:0, dbl:0, frz:0, back:0 };
 const DB = { poi:0, stun:0, imm:0, shk:0, alien:0, burn:0, burnDps:0, gshk:0, web:0, slowT:0 };
+
+/* Случайные события (v58): сброс груза, рой, радиационный выброс, одичавший мутант */
+const EVS = { on:false, kind:'', x:0, y:0, r:0, t:0, dur:0, dps:0, cd:20, last:'' };
 
 /* Танк «Кобра» — брошенная машина на 16-й волне.
    Вооружение: основная пушка — разрывные снаряды, магазин 150, урон 200,
@@ -8361,6 +8364,120 @@ function waveLogic(dt) {
 }
 
 /* ══════════════════════════════════════════════════════════════
+   21в. СЛУЧАЙНЫЕ СОБЫТИЯ (v58)
+   Таймер EVS.cd тикает в бою; когда он истекает (и идёт волна),
+   на карте разыгрывается одно из происшествий. Метки — на
+   миникарте, лут — за риск добраться.
+   ══════════════════════════════════════════════════════════════ */
+function evsSpot(minD, maxD) {
+  for (let i = 0; i < 40; i++) {
+    const a = rnd(0, TAU), dd = rnd(minD, maxD);
+    const x = cl(P.x + Math.cos(a) * dd, 190, AR.w - 190);
+    const y = cl(P.y + Math.sin(a) * dd, 190, AR.h - 190);
+    if (tankClearSpot(x, y)) return { x, y };
+  }
+  return { x: cl(P.x + rnd(-420, 420), 190, AR.w - 190), y: cl(P.y + rnd(-420, 420), 190, AR.h - 190) };
+}
+
+function evsCargo() {
+  const p = evsSpot(320, 700);
+  EVS.on = true; EVS.kind = 'cargo'; EVS.x = p.x; EVS.y = p.y; EVS.t = 0; EVS.dur = 40;
+  drop(p.x + rnd(-46, 46), p.y + rnd(-46, 46), 'weapon');
+  drop(p.x + rnd(-46, 46), p.y + rnd(-46, 46), 'ammo');
+  if (Math.random() < .5) drop(p.x + rnd(-40, 40), p.y + rnd(-40, 40), 'power');
+  else drop(p.x + rnd(-40, 40), p.y + rnd(-40, 40));
+  light(p.x, p.y, 300, C.amber, .9);
+  ring(p.x, p.y, 130, C.amber, .9);
+  banner('СБРОС ГРУЗА', 'контейнер с припасами — метка на карте', C.amber);
+  commMsg('ГЕНЕРАЛ ВАЛИД · СНАБЖЕНИЕ',
+    ['Дрон-снабженец сбросил контейнер в твоём секторе. Подбери, пока твари не растащили.'], 7);
+  S.perk();
+}
+
+function evsSwarm() {
+  const side = ri(0, 3), m = 60;
+  let sx = 0, sy = 0, from = '';
+  if (side === 0) { sx = rnd(m, AR.w - m); sy = m; from = 'с севера'; }
+  else if (side === 1) { sx = AR.w - m; sy = rnd(m, AR.h - m); from = 'с востока'; }
+  else if (side === 2) { sx = rnd(m, AR.w - m); sy = AR.h - m; from = 'с юга'; }
+  else { sx = m; sy = rnd(m, AR.h - m); from = 'с запада'; }
+  let sp = 0;
+  const n = Math.min(18, 10 + Math.floor(W.n * .6));
+  for (let i = 0; i < n && E.length < cap() + 8; i++) {
+    const e = spawn(Math.random() < .6 ? 'mite' : 'runner', sx + rnd(-70, 70), sy + rnd(-70, 70), { amb: true });
+    if (e) sp++;
+  }
+  if (!sp) return;
+  EVS.on = true; EVS.kind = 'swarm'; EVS.x = sx; EVS.y = sy; EVS.t = 0; EVS.dur = 0;
+  banner('РОЙ', 'быстрые твари идут ' + from, C.hot);
+  S.spwn();
+}
+
+function evsRad() {
+  const p = evsSpot(300, 620);
+  EVS.on = true; EVS.kind = 'rad'; EVS.x = p.x; EVS.y = p.y; EVS.r = 175;
+  EVS.t = 0; EVS.dur = 24; EVS.dps = 4 + W.n * .3;
+  drop(p.x + rnd(-30, 30), p.y + rnd(-30, 30), 'power');
+  drop(p.x + rnd(-60, 60), p.y + rnd(-60, 60), 'ammo');
+  light(p.x, p.y, 320, C.rad, .8);
+  ring(p.x, p.y, EVS.r, C.rad, .9);
+  banner('РАДИАЦИОННЫЙ ВЫБРОС', 'зона заражения — в центре вскрытый контейнер', C.rad);
+  first('evrad', 'В центре выброса лежит добыча, но круг жжёт: заходи короткими рывками', C.rad);
+  S.elite();
+}
+
+function evsMutant() {
+  let x = AR.w / 2, y = AR.h / 2;
+  for (let i = 0; i < 30; i++) {
+    const a = rnd(0, TAU), dd = rnd(420, 700);
+    x = cl(P.x + Math.cos(a) * dd, 190, AR.w - 190);
+    y = cl(P.y + Math.sin(a) * dd, 190, AR.h - 190);
+    if (!waterAt(x, y)) break;
+  }
+  const e = spawn('radRunner', x, y, { amb: true });
+  if (!e) return;
+  e.hp *= 1.5; e.mhp = e.hp;
+  EVS.on = true; EVS.kind = 'mutant'; EVS.x = x; EVS.y = y; EVS.t = 0; EVS.dur = 0;
+  ring(x, y, 120, C.rad, .8);
+  light(x, y, 260, C.rad, .7);
+  banner('ОДИЧАВШИЙ МУТАНТ', 'зверь с радиационной аурой — жирная добыча', C.rad);
+  S.elite();
+}
+
+function updEvents(dt) {
+  if (EVS.on) {
+    EVS.t += dt;
+    if (EVS.t >= EVS.dur) { EVS.on = false; EVS.kind = ''; }
+    /* радиационная зона жжёт героя (та же механика, что аура рад-врагов) */
+    if (EVS.kind === 'rad' && !P.dead && BF.shield <= 0 && d2(P.x, P.y, EVS.x, EVS.y) < EVS.r * EVS.r) {
+      P.radN++;
+      const dps = EVS.dps * (1 - cl(P.st.rr, 0, .8));
+      P.radD += dps;
+      drain(dps * dt);
+      rT = 1;
+      if (Math.random() < dt * 10) {
+        Pt(P.x + rnd(-40, 40), P.y + rnd(-40, 40), rnd(-14, 14), rnd(-30, -8), .5, rnd(1.5, 3), C.rad, 's', { dg: .94 });
+      }
+      if (S.can('rad', 900)) S.t(72, .5, 'sawtooth', .08, 46);
+    }
+    return;
+  }
+  EVS.cd -= dt;
+  if (EVS.cd > 0) return;
+  if (FIN.on || TRANS.on || P.dead) { EVS.cd = 3; return; }
+  if (W.ph !== 'spawn' && W.ph !== 'inter') return;
+  if (W.n < 3) { EVS.cd = 8; return; }
+  const pool = ['cargo', 'swarm', 'rad', 'mutant'].filter(k => k !== EVS.last);
+  const k = pool[ri(0, pool.length - 1)];
+  EVS.last = k;
+  EVS.cd = rnd(24, 40);
+  if (k === 'cargo') evsCargo();
+  else if (k === 'swarm') evsSwarm();
+  else if (k === 'rad') evsRad();
+  else evsMutant();
+}
+
+/* ══════════════════════════════════════════════════════════════
    22б. ТАНК «КОБРА» — эпизод 16-й волны
    ══════════════════════════════════════════════════════════════ */
 function tankClearSpot(x, y) {
@@ -10100,6 +10217,7 @@ function update(dt) {
     if (FIN.on) { updFin(dt); return; }
     if (TRANS.on) updTrans(dt);
     waveLogic(dt);
+    updEvents(dt);
     updP(dt);
     updTank(dt);
     updAmbient(dt);
@@ -12717,6 +12835,50 @@ function drawDark() {
   else if (P.hp / P.st.maxHp < .3) edge(C.hot, .1 + .07 * Math.sin(performance.now() / 220));
 }
 
+function drawEvents() {
+  if (!EVS.on) return;
+  const pu = .55 + Math.sin(EVS.t * 4.4) * .45;
+  if (EVS.kind === 'cargo') {
+    cx.save();
+    cx.translate(EVS.x, EVS.y);
+    cx.globalAlpha = .22 + pu * .26;
+    cx.fillStyle = C.amber;
+    cx.beginPath();
+    cx.arc(0, 0, 26 + pu * 12, 0, TAU);
+    cx.fill();
+    cx.globalAlpha = 1;
+    cx.rotate(.5);
+    cx.fillStyle = '#4a4238';
+    cx.fillRect(-22, -15, 44, 30);
+    cx.fillStyle = '#5c5346';
+    cx.fillRect(-22, -15, 44, 8);
+    cx.strokeStyle = C.amber;
+    cx.lineWidth = 2;
+    cx.strokeRect(-22, -15, 44, 30);
+    cx.restore();
+  } else if (EVS.kind === 'rad') {
+    const grow = Math.min(1, EVS.t / 1.2);
+    const fade = EVS.dur - EVS.t < 2 ? Math.max(.25, (EVS.dur - EVS.t) / 2) : 1;
+    const rr = EVS.r * grow * fade;
+    cx.save();
+    cx.globalAlpha = .12 + pu * .07;
+    cx.fillStyle = C.rad;
+    cx.beginPath();
+    cx.arc(EVS.x, EVS.y, rr, 0, TAU);
+    cx.fill();
+    cx.globalAlpha = .5 + pu * .3;
+    cx.strokeStyle = C.rad;
+    cx.lineWidth = 2.4;
+    cx.setLineDash([14, 10]);
+    cx.lineDashOffset = -EVS.t * 26;
+    cx.beginPath();
+    cx.arc(EVS.x, EVS.y, rr, 0, TAU);
+    cx.stroke();
+    cx.setLineDash([]);
+    cx.restore();
+  }
+}
+
 function render() {
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   cx.globalAlpha = 1;
@@ -12730,6 +12892,7 @@ function render() {
   drawGround();
   drawWater();
   drawMagma();
+  drawEvents();
   drawWalls();
   drawObstacles();
   drawBunker();
@@ -12846,6 +13009,15 @@ function drawMM() {
   if (TK.live) {
     mc.fillStyle = TK.dead ? 'rgba(74,64,54,.95)' : C.amber;
     mc.fillRect(TK.x * sx - 3, TK.y * sy - 3, 6, 6);
+  }
+  if (EVS.on && (EVS.kind === 'cargo' || EVS.kind === 'rad')) {
+    const bl = EVS.t % 1 < .65 ? 1 : .4;
+    mc.save();
+    mc.translate(EVS.x * sx, EVS.y * sy);
+    mc.rotate(Math.PI / 4);
+    mc.fillStyle = EVS.kind === 'rad' ? `rgba(124,255,42,${bl})` : `rgba(255,183,3,${bl})`;
+    mc.fillRect(-4, -4, 8, 8);
+    mc.restore();
   }
   for (const e of E) {
     if (e.dead) continue;
@@ -13409,6 +13581,8 @@ function reset() {
   genClusters();
   W.n = 0; W.tot = 0; W.kl = 0; W.q = []; W.ph = 'idle';
   W.boss = null; W.sup = null; W.el = [];
+  EVS.on = false; EVS.kind = ''; EVS.x = 0; EVS.y = 0; EVS.t = 0; EVS.dur = 0;
+  EVS.cd = 20; EVS.last = '';
   PG.length = 0;
   LAB.ph = '';
   LAB.pipes.length = 0;
