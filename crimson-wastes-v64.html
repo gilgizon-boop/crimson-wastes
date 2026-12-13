@@ -62,6 +62,14 @@ body{overscroll-behavior:none;touch-action:none}
 @keyframes gr{0%{transform:translate(0,0)}33%{transform:translate(-14px,9px)}66%{transform:translate(11px,-12px)}}
 #scan{position:fixed;inset:0;pointer-events:none;z-index:5;opacity:.2;background:repeating-linear-gradient(180deg,transparent 0 2px,rgba(0,0,0,.5) 2px 4px)}
 #vig{position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at 50% 50%,transparent 42%,rgba(8,3,5,.72) 100%)}
+#scratch{display:none;position:fixed;inset:0;pointer-events:none;z-index:6}
+@keyframes sdrift{0%{transform:translateX(0)}100%{transform:translateX(-37px)}}
+@keyframes sflick{0%,100%{opacity:1}45%{opacity:.82}70%{opacity:.94}}
+/* лёгкая плёнка-сепия: тумблер в настройках, эксперимент */
+body.film-light #game{filter:sepia(.3) contrast(1.05) brightness(.98)}
+body.film-light #scratch{display:block;opacity:.16;background:repeating-linear-gradient(90deg,transparent 0 173px,rgba(255,236,190,.3) 173px 174px,transparent 174px 412px,rgba(40,24,8,.3) 412px 413px,transparent 413px 620px);animation:sdrift 3.2s steps(3) infinite}
+body.film-light #vig{animation:sflick .42s steps(2) infinite}
+@media (prefers-reduced-motion: reduce){body.film-light #vig,body.film-light #scratch{animation:none}}
 #flash,#nuke,#bfgf{position:fixed;inset:0;pointer-events:none;opacity:0}
 #flash{z-index:7;background:radial-gradient(ellipse at 50% 55%,rgba(255,45,63,.12) 20%,rgba(193,18,31,.62) 100%);transition:opacity .12s linear}
 #nuke{z-index:8;background:#fff2e0}
@@ -589,6 +597,7 @@ html,body{height:100%}
 <canvas id=game role="img" aria-label="Игровое поле. Управление с клавиатуры или сенсорными стиками"></canvas>
 <div id=scan></div>
 <div id=vig></div>
+<div id=scratch></div>
 <div id=grain></div>
 <div id=flash></div>
 <div id=nuke></div>
@@ -701,7 +710,7 @@ html,body{height:100%}
       <div>
         <div class=kick>Объект КРИМСОН-7 · карантин прорван</div>
         <h1 class=title>Crimson<span>Wastes</span></h1>
-        <div style="opacity:.5;font-size:11px;letter-spacing:.6px;margin-top:6px">BUILD v64 · Электрошокер Инженера: перк за класс — при получении урона броня разряжается, враги рядом получают урон, отбрасываются и замедлены; 2 уровня · авто-адреналин Инженера: при HP ниже 30% вкалывается автоматически — +30% скорости и 5 HP/с до 70% HP · молния рывка Инженера бьёт с каждого рывка (раньше — 1 из 5) · · улики и зал славы: 8 улик за условия забега — «Безупречный» (волна без урона), «Отказ от медпомощи», «Без единой смерти», «Молниеносный» (победа быстрее 30 минут), «Одиночка» (без турелей и дронов), «Архивариус» (3 реликвии), «Мясорубка» (1500 убийств), «Глубже» (NG+2); каждая улика — бонусные очки и постоянная коллекция; зал славы в архиве операции: топ-5 забегов, рекорды, счётчики улик · · элитные боссы NG+: на кольцах NG+ боссы (Мясник, Левиафан, Левиафан-Прайм, Великий змей, Гидра-Прайм) рождаются с аффиксами мутантов — «Горящий» поджигает, «Стужа» замедляет, «Хамелеон» растворяется; HP ×1.3 и очки ×1.6 за аффикс · · реликвии: боссы оставляют артефакт — Мясник, Левиафан, Великий змей и последнее колено гидры; выбор 1 из 3, максимум 3 на забег: Кровь КРИМСОН-7 (вампиризм), Ядро реактора (урон за HP), Линза прицела (крит), Магнетит, Осколок стужи (замедление с попаданий), Гравизащита (рывок-неуязвимость), Двойная лента (5-й выстрел бесплатный), Слеза феникса (возрождение с снаряжением), Осколочный корпус, Эгида (щит на волне) · · ачивки с наградами: 10 достижений — счётчики копятся между забегами (убийства, боссы, забеги, дропы, «Оса», огнемёт, заморозка, турели/дроны, победа, доработки инженера), награды постоянные: урон, HP, откат рывка, радиус сбора, темп «Осы», реген, заморозка сферы, урон турелей, аптечка на старте, доработка 1/2; экран «Достижения» в архиве операции · · модификаторы оружия: 7 видов на стволах из лута (25%) — обжигающий, пробивной, скорострельный, тяжёлый, лёгкий, расточительный, морозный (12% заморозка, даже боссы); инженер прикручивает мод подбором такого же ствола (шанс 1 из 3) · · события между волнами: сброс груза (метка на карте + лут), рой с края карты, радиационный выброс (зона жжёт, в центре добыча), одичавший мутант-элита · · погода: циклы ясно/ливень — в дождь земля скользкая и рывок длиннее, гроза с молниями и вспышками · мёртвые деревья с голыми ветками · облик классов: Штурмовик — сталь и красная бандана, Пироман — топливные баллоны за спиной и маска-сварщик с живым отсветом, Инженер — жёлтая каска и дрон-док · сочно: дым и гильзы от стволов (гильзы остаются на земле), ударная волна и микрозамедление на смерти элиток/боссов, крен камеры от полученного урона, ярче искры по броне · забег дня: сид из даты — карта и волны у всех одинаковы, одна жизнь, рекорд дня по очкам · HUD полупрозрачен, когда герой под ним · синергии перков: 10 пар — уникальный эффект, когда взяты оба перка (подсказка ⨯ на карточке выбора) · проклятия NG+ «Условия Валида» (+35% очков за каждое) · NG+: продолжение кампании с героем · элитные аффиксы с 5-й волны · грейды S/A/B/C · «Пекло» пиромана переживает смерть</div>
+        <div style="opacity:.5;font-size:11px;letter-spacing:.6px;margin-top:6px">BUILD v64 · Электрошокер Инженера: перк за класс — при получении урона броня разряжается, враги рядом получают урон, отбрасываются и замедлены; 2 уровня · авто-адреналин Инженера: при HP ниже 30% вкалывается автоматически — +30% скорости и 5 HP/с до 70% HP · молния рывка Инженера бьёт с каждого рывка (раньше — 1 из 5) · · топливные бочки: 3 вида (бензин/токсин/радиация), 8–12 на забег — взрываются от выстрелов, цепная реакция, бензин поджигает, токсин травит, радиация оставляет облако (−10% макс. HP, «Свинцовый фартук» ослабляет); гильзы: 2.5D-физика с отскоками, остаются на земле; пиктограммы оружия на подборах; тумблер «Плёнка: лёгкая сепия» в настройках · · улики и зал славы: 8 улик за условия забега — «Безупречный» (волна без урона), «Отказ от медпомощи», «Без единой смерти», «Молниеносный» (победа быстрее 30 минут), «Одиночка» (без турелей и дронов), «Архивариус» (3 реликвии), «Мясорубка» (1500 убийств), «Глубже» (NG+2); каждая улика — бонусные очки и постоянная коллекция; зал славы в архиве операции: топ-5 забегов, рекорды, счётчики улик · · элитные боссы NG+: на кольцах NG+ боссы (Мясник, Левиафан, Левиафан-Прайм, Великий змей, Гидра-Прайм) рождаются с аффиксами мутантов — «Горящий» поджигает, «Стужа» замедляет, «Хамелеон» растворяется; HP ×1.3 и очки ×1.6 за аффикс · · реликвии: боссы оставляют артефакт — Мясник, Левиафан, Великий змей и последнее колено гидры; выбор 1 из 3, максимум 3 на забег: Кровь КРИМСОН-7 (вампиризм), Ядро реактора (урон за HP), Линза прицела (крит), Магнетит, Осколок стужи (замедление с попаданий), Гравизащита (рывок-неуязвимость), Двойная лента (5-й выстрел бесплатный), Слеза феникса (возрождение с снаряжением), Осколочный корпус, Эгида (щит на волне) · · ачивки с наградами: 10 достижений — счётчики копятся между забегами (убийства, боссы, забеги, дропы, «Оса», огнемёт, заморозка, турели/дроны, победа, доработки инженера), награды постоянные: урон, HP, откат рывка, радиус сбора, темп «Осы», реген, заморозка сферы, урон турелей, аптечка на старте, доработка 1/2; экран «Достижения» в архиве операции · · модификаторы оружия: 7 видов на стволах из лута (25%) — обжигающий, пробивной, скорострельный, тяжёлый, лёгкий, расточительный, морозный (12% заморозка, даже боссы); инженер прикручивает мод подбором такого же ствола (шанс 1 из 3) · · события между волнами: сброс груза (метка на карте + лут), рой с края карты, радиационный выброс (зона жжёт, в центре добыча), одичавший мутант-элита · · погода: циклы ясно/ливень — в дождь земля скользкая и рывок длиннее, гроза с молниями и вспышками · мёртвые деревья с голыми ветками · облик классов: Штурмовик — сталь и красная бандана, Пироман — топливные баллоны за спиной и маска-сварщик с живым отсветом, Инженер — жёлтая каска и дрон-док · сочно: дым и гильзы от стволов (гильзы остаются на земле), ударная волна и микрозамедление на смерти элиток/боссов, крен камеры от полученного урона, ярче искры по броне · забег дня: сид из даты — карта и волны у всех одинаковы, одна жизнь, рекорд дня по очкам · HUD полупрозрачен, когда герой под ним · синергии перков: 10 пар — уникальный эффект, когда взяты оба перка (подсказка ⨯ на карточке выбора) · проклятия NG+ «Условия Валида» (+35% очков за каждое) · NG+: продолжение кампании с героем · элитные аффиксы с 5-й волны · грейды S/A/B/C · «Пекло» пиромана переживает смерть</div>
         <div class=drip></div>
         <div class="mobseg" id=dSeg3>
           <span class=lbl>Сложность</span>
@@ -868,6 +877,10 @@ html,body{height:100%}
       <div class="sr tg">
         <span class=lbl>Пепел и угли в воздухе</span>
         <div class="sw on" id=ashSw role="switch" tabindex="0" aria-label="Пепел и угли в воздухе" aria-checked="true"><i></i></div>
+      </div>
+      <div class="sr tg">
+        <span class=lbl>Плёнка: лёгкая сепия (эксперимент)</span>
+        <div class="sw" id=filmSw role="switch" tabindex="0" aria-label="Плёнка: лёгкая сепия, эксперимент" aria-checked="false"><i></i></div>
       </div>
       <div class=sr>
         <span class=lbl>Качество эффектов</span>
@@ -1341,6 +1354,7 @@ const set = {
   shake: ST.get('shake', true) === true,
   reduce: ST.get('reduce', prefersReduce) === true,
   ash: ST.get('ash', true) === true,
+  film: ST.get('film', false) === true,
   q: MOB ? 'low' : 'high'
 };
 
@@ -3446,6 +3460,7 @@ function shoot() {
   const rate = w.rate * st.rate * (s.id === 'pistol' ? st.pfr : 1) *
     (s.id === 'smg' ? st.smR : 1) * (s.id === 'rail' ? st.rlR : 1) *
     (DB.shk > 0 ? .5 : 1) * brMod(s.id).rate * (w.spin ? lp(.35, 1, P.spin) : 1) * wmodRate(md);
+  ejectShell(s.id === 'pistol' ? 'pistol' : w.s);
   P.fcd = 1 / rate;
   /* «Гроза»: каждый N-й выстрел — громовой патрон, дуга по соседям */
   let thr = null;
@@ -9686,6 +9701,249 @@ function engShock() {
   if (hit) { burst(P.x, P.y, 12, null, 1.1, C.volt); S.stun(); dtx(P.x, P.y - 34, 'РАЗРЯД', C.volt, false); }
 }
 
+/* ================= БОЧКИ С ТОПЛИВОМ: 3 вида, 8–12 на забег ================= */
+const BAR_T = {
+  gas: { n: 'Бензин', c: '#ff7a1a', L: 'Б' },
+  tox: { n: 'Токсин', c: '#7ed957', L: 'Т' },
+  rad: { n: 'Радиация', c: '#e8d33a', L: 'Р' }
+};
+let BAR = [], CLOUD = [], BAR_PENDING = false;
+const BAR_R = 110;
+
+function spawnBarrels() {
+  BAR = []; CLOUD = [];
+  const n = 8 + Math.floor(Math.random() * 5);
+  const kinds = ['gas', 'tox', 'rad'];
+  let tries = 0;
+  while (BAR.length < n && tries++ < 500) {
+    const x = rnd(220, AR.w - 220), y = rnd(220, AR.h - 220);
+    if (Math.hypot(x - P.spawn.x, y - P.spawn.y) < 300) continue;
+    if (OB.some(o => Math.hypot(o.x - x, o.y - y) < o.r + 40)) continue;
+    if (BAR.some(b => Math.hypot(b.x - x, b.y - y) < 90)) continue;
+    BAR.push({ x, y, t: kinds[Math.floor(Math.random() * 3)], hp: 30, r: 14, flash: 0, dead: false });
+  }
+}
+
+/* урон по области: враги и герой в радиусе */
+function blastAt(x, y, r, dm, kind) {
+  for (const e of E) {
+    if (e.dead) continue;
+    if (Math.hypot(e.x - x, e.y - y) > r + e.r) continue;
+    const ang = Math.atan2(e.y - y, e.x - x);
+    if (dm > 0) dmgE(e, dm, ang, 60, false);
+    if (kind === 'gas') e.gbT = 5;
+    if (kind === 'tox') e.tT = 5;
+  }
+  if (!P.dead && Math.hypot(P.x - x, P.y - y) < r + P.r) {
+    if (dm > 0) hurt(dm, Math.atan2(P.y - y, P.x - x));
+    if (kind === 'gas') ignite(6, 5);
+    if (kind === 'tox') DB.toxT = 5;
+  }
+}
+
+function explodeBarrel(b0) {
+  /* цепная реакция итеративно — без рекурсии */
+  const queue = [b0];
+  while (queue.length) {
+    const b = queue.pop();
+    if (b.dead) continue;
+    b.dead = true;
+    BAR = BAR.filter(q => q !== b);
+    const col = BAR_T[b.t].c;
+    ring(b.x, b.y, BAR_R, col, .45);
+    light(b.x, b.y, BAR_R * 1.4, col, .3);
+    shake(.6);
+    S.boom();
+    if (b.t === 'gas') {
+      blastAt(b.x, b.y, BAR_R, 25, 'gas');
+    } else if (b.t === 'tox') {
+      blastAt(b.x, b.y, BAR_R, 0, 'tox');
+      for (let i = 0; i < 10; i++) smoke(b.x + rnd(-40, 40), b.y + rnd(-40, 40), 1, '#7ed957');
+    } else {
+      CLOUD.push({ x: b.x, y: b.y, r: 95, l: 8 });
+      ring(b.x, b.y, 95, '#e8d33a', .6);
+    }
+    for (const q of BAR.slice()) {
+      if (q.dead) continue;
+      if (Math.hypot(q.x - b.x, q.y - b.y) < BAR_R) {
+        q.hp -= 40;
+        if (q.hp <= 0) queue.push(q);
+      }
+    }
+  }
+}
+
+function updBarrels(dt) {
+  if (BAR_PENDING && P.spawn) { BAR_PENDING = false; spawnBarrels(); }
+  /* пули игрока бьют по бочкам */
+  for (const b of B) {
+    if (b.l <= 0) continue;
+    for (const k of BAR.slice()) {
+      if (k.dead) continue;
+      if (Math.hypot(b.x - k.x, b.y - k.y) < k.r + (b.r || 3) + 1) {
+        k.hp -= b.dm || 10;
+        k.flash = .15;
+        b.l = 0;
+        spark(b.x, b.y, 4, BAR_T[k.t].c);
+        if (k.hp <= 0) explodeBarrel(k);
+        break;
+      }
+    }
+  }
+  for (const k of BAR) k.flash = Math.max(0, k.flash - dt);
+  /* статусы врагов: поджог 6 в сек, токсин 3 в сек */
+  for (const e of E) {
+    if (e.dead) continue;
+    if (e.gbT > 0) { e.gbT -= dt; dmgE(e, 6 * dt, 0, 0, false); }
+    if (e.tT > 0) { e.tT -= dt; dmgE(e, 3 * dt, 0, 0, false); }
+  }
+  /* токсин героя: 3 в сек */
+  if (DB.toxT > 0) {
+    DB.toxT -= dt;
+    if (!P.dead) { P.hp -= 3 * dt; if (P.hp <= 0) { P.hp = 0; die(); } }
+  }
+  /* облако радиации: внутри — макс. HP −10% на 15 с; «Свинцовый фартук» ослабляет эффект */
+  for (let i = CLOUD.length - 1; i >= 0; i--) {
+    const c = CLOUD[i];
+    c.l -= dt;
+    if (!P.dead && Math.hypot(P.x - c.x, P.y - c.y) < c.r + P.r) P.radT = 15;
+    if (c.l <= 0) CLOUD.splice(i, 1);
+  }
+  P.radT = Math.max(0, (P.radT || 0) - dt);
+  const capHp = P.st.maxHp * (P.radT > 0 ? 1 - .1 * (1 - cl(P.st.rr, 0, .8)) : 1);
+  if (P.hp > capHp) P.hp = capHp;
+}
+
+function drawBarrels() {
+  for (const c of CLOUD) {
+    const k = Math.min(1, c.l / 1.5);
+    cx.globalAlpha = .28 * k;
+    cx.fillStyle = '#d7e24a';
+    cx.beginPath(); cx.arc(c.x, c.y, c.r, 0, TAU); cx.fill();
+    cx.globalAlpha = .6 * k;
+    cx.setLineDash([6, 5]); cx.lineWidth = 1.5; cx.strokeStyle = '#e8d33a';
+    cx.beginPath(); cx.arc(c.x, c.y, c.r, 0, TAU); cx.stroke();
+    cx.setLineDash([]);
+  }
+  for (const b of BAR) {
+    cx.globalAlpha = 1;
+    cx.fillStyle = b.flash > 0 ? '#fff' : BAR_T[b.t].c;
+    cx.beginPath(); cx.ellipse(b.x, b.y, b.r, b.r * .72, 0, 0, TAU); cx.fill();
+    cx.fillStyle = '#2b2118';
+    cx.beginPath(); cx.ellipse(b.x, b.y - 2, b.r * .9, b.r * .45, 0, 0, TAU); cx.fill();
+    cx.fillStyle = '#f2e6d8';
+    cx.font = '700 12px Rubik, sans-serif';
+    cx.textAlign = 'center';
+    cx.fillText(BAR_T[b.t].L, b.x, b.y + 4);
+  }
+  cx.globalAlpha = 1;
+}
+
+/* ================= ГИЛЬЗЫ: 2.5D-физика ================= */
+let CAS = [], CAS_REST = [];
+const CAS_G = 900;
+const SHELL_W = { pistol: 1, smg: 1, shotgun: 1, rifle: 1, minigun: 1 };
+function ejectShell(ws) {
+  if (!SHELL_W[ws] || set.q === 'low' || CAS.length >= 40) return;
+  const side = P.aim + Math.PI / 2 + rnd(-.35, .35);
+  const v = rnd(70, 130);
+  CAS.push({
+    x: P.x + Math.cos(P.aim) * 10, y: P.y + Math.sin(P.aim) * 10,
+    z: 6, vx: Math.cos(side) * v, vy: Math.sin(side) * v,
+    vz: rnd(120, 190), a: rnd(0, TAU), va: rnd(-12, 12), b: 0
+  });
+}
+function updCasings(dt) {
+  const fr = Math.pow(.02, dt);
+  for (let i = CAS.length - 1; i >= 0; i--) {
+    const c = CAS[i];
+    c.x += c.vx * dt;
+    c.y += c.vy * dt;
+    c.vx *= fr;
+    c.vy *= fr;
+    c.vz -= CAS_G * dt;
+    c.z += c.vz * dt;
+    c.a += c.va * dt;
+    if (c.z <= 0) {
+      c.z = 0;
+      if (Math.abs(c.vz) < 60 || c.b >= 3) {
+        CAS.splice(i, 1);
+        CAS_REST.push({ x: c.x, y: c.y, a: c.a, l: 14 });
+        if (CAS_REST.length > 80) CAS_REST.shift();
+        continue;
+      }
+      c.vz = -c.vz * .38;
+      c.b++;
+      c.vx *= .6;
+      c.vy *= .6;
+      c.va *= .5;
+    }
+  }
+  for (let i = CAS_REST.length - 1; i >= 0; i--) {
+    CAS_REST[i].l -= dt;
+    if (CAS_REST[i].l <= 0) CAS_REST.splice(i, 1);
+  }
+}
+function drawShell(x, y, a) {
+  cx.save();
+  cx.translate(x, y);
+  cx.rotate(a);
+  cx.fillStyle = '#8c7d5e';
+  cx.fillRect(-3, -1.2, 6, 2.4);
+  cx.fillStyle = '#4e4636';
+  cx.fillRect(2.4, -1.2, .8, 2.4);
+  cx.restore();
+}
+function drawCasings() {
+  for (const r of CAS_REST) {
+    cx.globalAlpha = Math.min(.6, r.l / 3);
+    drawShell(r.x, r.y, r.a);
+  }
+  for (const c of CAS) {
+    const k = Math.min(1, c.z / 80);
+    cx.globalAlpha = .22 * (1 - k * .6);
+    cx.fillStyle = '#000';
+    cx.beginPath();
+    cx.ellipse(c.x, c.y, 3.2 - k, 1.5 - k * .5, 0, 0, TAU);
+    cx.fill();
+    cx.globalAlpha = 1;
+    drawShell(c.x, c.y - c.z, c.a);
+  }
+  cx.globalAlpha = 1;
+}
+
+/* ================= ПИКТОГРАММЫ ОРУЖИЯ ================= */
+function drawWeaponGlyph(ws) {
+  cx.fillStyle = cx.strokeStyle;
+  const bar = (x, y, w, h) => cx.fillRect(x, y, w, h);
+  switch (ws) {
+    case 'pistol': bar(-7, -2, 12, 4); bar(-4, 2, 3, 5); break;
+    case 'smg': bar(-9, -3, 16, 5); bar(-2, 2, 3, 7); bar(7, -2, 4, 4); break;
+    case 'shotgun': bar(-12, -4, 22, 2.5); bar(-12, 0.5, 22, 2.5); bar(9, -2, 5, 6); break;
+    case 'rifle': bar(-14, -1.5, 28, 3); bar(-4, -5, 8, 3); bar(10, -2, 6, 5); break;
+    case 'minigun':
+      bar(-10, -2, 12, 6);
+      for (const [x, y] of [[4, -3], [4, 3], [8, 0]]) { cx.beginPath(); cx.arc(x, y, 2.2, 0, TAU); cx.fill(); }
+      break;
+    case 'flame': bar(-12, -2, 16, 4); cx.beginPath(); cx.arc(-9, 7, 5, 0, TAU); cx.fill(); break;
+    case 'rocket':
+      bar(-14, -4, 26, 8);
+      cx.beginPath(); cx.moveTo(-14, -4); cx.lineTo(-20, -8); cx.lineTo(-20, 8); cx.lineTo(-14, 4); cx.closePath(); cx.fill();
+      break;
+    case 'rail': bar(-15, -3.5, 30, 1.4); bar(-15, 2, 30, 1.4); bar(-4, -6, 2, 12); bar(4, -6, 2, 12); break;
+    case 'plasma':
+      bar(-12, -2, 12, 4);
+      cx.beginPath(); cx.arc(5, 0, 6, 0, TAU); cx.fill();
+      break;
+    case 'bfg': bar(-10, -4, 17, 8); cx.beginPath(); cx.arc(8, 0, 5, 0, TAU); cx.fill(); break;
+    case 'zap':
+      cx.beginPath(); cx.moveTo(-8, -7); cx.lineTo(0, -1); cx.lineTo(-3, 1); cx.lineTo(8, 8);
+      cx.lineTo(2, 1); cx.lineTo(5, -1); cx.closePath(); cx.fill();
+      break;
+    default: bar(-8, -2.5, 14, 4); bar(-6, 1.5, 4, 5);
+  }
+}
+
 function updP(dt) {
   if (P.dead) return;
   const st = P.st;
@@ -10534,7 +10792,7 @@ function update(dt) {
   if (state === 'playing') procClones(dt);
   updGates(dt);
   if (state === 'playing' || state === 'gameover') updBullets(dt);
-  if (state === 'playing') updPUD(dt);
+  if (state === 'playing') { updPUD(dt); updCasings(dt); updBarrels(dt); }
   if (state === 'playing' || state === 'gameover') updMagma(dt);
   if (state === 'playing' && !P.dead) {
     updDrones(dt);
@@ -11574,26 +11832,7 @@ function drawPick() {
       cx.stroke();
       cx.fillStyle = col;
       if (k.k === 'weapon') {
-        const w = WP[k.w];
-        if (w.ty === 'bfg') {
-          cx.fillRect(-10, -4, 17, 8);
-          cx.beginPath();
-          cx.arc(8, 0, 5, 0, TAU);
-          cx.fill();
-        } else if (w.ty === 'lightning') {
-          cx.beginPath();
-          cx.moveTo(-8, -7);
-          cx.lineTo(0, -1);
-          cx.lineTo(-3, 1);
-          cx.lineTo(8, 8);
-          cx.lineTo(2, 1);
-          cx.lineTo(5, -1);
-          cx.closePath();
-          cx.fill();
-        } else {
-          cx.fillRect(-8, -2.5, 14, 4);
-          cx.fillRect(-6, 1.5, 4, 5);
-        }
+        drawWeaponGlyph(WP[k.w].s);
       } else if (k.k === 'ammo') {
         for (let i = -1; i < 2; i++) cx.fillRect(i * 5 - 1.5, -6, 3, 11);
       } else if (k.k === 'health') {
@@ -13234,6 +13473,8 @@ function render() {
   drawDrones();
   drawBullets();
   drawPUD();
+  drawCasings();
+  drawBarrels();
   drawBeams();
   drawArcs();
   drawParts();
@@ -13943,6 +14184,7 @@ function reset() {
   bfgF = 0;
   deadT = 0;
   combo = comboT = score = kills = shots = hits = runT = 0;
+  BAR = []; CLOUD = []; BAR_PENDING = true; CAS = []; CAS_REST = []; P.radT = 0;
   if (P) { P.tsrCd = 0; P.adrOn = false; }
   runDeaths = 0; runMed = false;
   bestC = elK = drU = tuU = clK = lvK = gSeal = zK = xpRec = gsK = 0;
@@ -14760,6 +15002,8 @@ function syncSet() {
   $('vol').value = Math.round(set.vol * 100);
   $('shakeSw').classList.toggle('on', set.shake);
   $('reduceSw').classList.toggle('on', set.reduce);
+  $('filmSw').classList.toggle('on', set.film);
+  document.body.classList.toggle('film-light', set.film);
   if ($('ashSw')) {
     $('ashSw').classList.toggle('on', set.ash);
     $('ashSw').setAttribute('aria-checked', String(set.ash));
@@ -14809,6 +15053,7 @@ document.querySelectorAll('#sSeg button').forEach(b =>
 $('vol').addEventListener('input', e => { S.init(); S.vol(+e.target.value / 100); });
 $('shakeSw').addEventListener('click', () => { set.shake = !set.shake; ST.set('shake', set.shake); syncSet(); });
 $('reduceSw').addEventListener('click', () => { set.reduce = !set.reduce; ST.set('reduce', set.reduce); syncSet(); });
+$('filmSw').addEventListener('click', () => { set.film = !set.film; ST.set('film', set.film); syncSet(); });
 $('ashSw').addEventListener('click', () => { set.ash = !set.ash; ST.set('ash', set.ash); syncSet(); });
 document.querySelectorAll('.sw').forEach(sw => sw.addEventListener('keydown', e => {
   if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sw.click(); }
