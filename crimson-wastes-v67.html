@@ -3663,7 +3663,8 @@ function stashDrop() {
   };
   for (const s of cur) put(s);
   for (const s of old) put(s);
-  RES.drop = { x: P.x, y: P.y, slots: merged };
+  /* пустая куча (у пиромана с собой только «Пекло») — ничего не падает */
+  if (merged.some(m => m)) RES.drop = { x: P.x, y: P.y, slots: merged };
 }
 
 function resurrect() {
@@ -3682,8 +3683,8 @@ function resurrect() {
      фирменное «Пекло» пиромана не бросается и остаётся при герое */
   const keepFl = P.cls === 'pyro' ? P.slots.find(s => s && isFl(s.id)) : null;
   P.slots = P.slots.map((s, i) => i === 0 ? { id: 'pistol', am: Infinity } : null);
-  /* фирменное «Пекло» возвращается в свой первый слот, «Оса» встаёт следом */
-  if (keepFl) { P.slots[0] = { ...keepFl }; P.slots[1] = { id: 'pistol', am: Infinity }; }
+  /* у пиромана «Осы» нет вовсе: фирменное «Пекло» возвращается в свой первый слот */
+  if (keepFl) P.slots[0] = { ...keepFl };
   P.flIdle = 0; P.flEmpty = false;
   P.sl = 0; P.spin = 0; P.jam = 0; P.hot = 0;
   const sp = P.spawn || { x: AR.w / 2, y: AR.h / 2 };
@@ -3707,7 +3708,7 @@ function resurrect() {
 function grabDrop() {
   if (!RES.drop) return;
   const sl = RES.drop.slots.map(s => s ? { id: s.id, am: s.am } : null);
-  if (!sl[0]) sl[0] = { id: 'pistol', am: Infinity };
+  if (!sl[0] && P.cls !== 'pyro') sl[0] = { id: 'pistol', am: Infinity }; /* у пиромана «Осы» нет */
   /* «Пекло» пиромана не лежит в куче — вернуть его в снаряжение при подборе */
   const keepFl = P.cls === 'pyro' ? P.slots.find(s => s && isFl(s.id)) : null;
   if (keepFl && !sl.some(x => x && isFl(x.id))) {
