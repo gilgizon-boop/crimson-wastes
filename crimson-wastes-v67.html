@@ -553,7 +553,7 @@ html,body{height:100%}
 .mob #menu .mg{grid-template-columns:1fr !important;max-width:520px}
 .mob #menu .panel.cxp{padding:10px 12px}
 .mob #menu .mnote{display:none}
-.mob #menu .panel.side,.mob #menu .panel.story,.mob #menu .tag,.mob #menu .drip,.mob #menu .kick,.mob #menu .recs,.mob #menu #bHow,.mob #menu #dSeg,.mob #menu .mdesc{display:none}
+.mob #menu .panel.side,.mob #menu .panel.story,.mob #menu .tag,.mob #menu .drip,.mob #menu .kick,.mob #menu .recs,.mob #menu #dSeg,.mob #menu .mdesc{display:none}
 .mob #menu .title{font-size:clamp(40px,12vh,80px)}
 .mob #menu .mact{margin-top:8px}
 .mob #menu #bStart{width:100%}
@@ -562,9 +562,6 @@ html,body{height:100%}
   .mob #menu .title{font-size:clamp(34px,11vh,56px)}
   .mob .mobseg{margin:8px 0 2px}
 }
-.bvBody{display:flex;flex-direction:column;gap:8px;text-align:left;font-size:14.5px;line-height:1.5;color:var(--bone)}
-.bvBody b{color:var(--gold)}
-.bvBody p{margin:0;padding:9px 12px;background:rgba(255,204,51,.06);border-left:3px solid var(--gold)}
 .cmp{margin-top:10px;border:1px solid rgba(255,45,63,.22);padding:8px 10px}
 .cmp .ct{font-family:var(--D);font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--bone);margin-bottom:4px}
 .cg{display:grid;grid-template-columns:1.2fr .8fr .8fr .8fr;gap:2px 8px;font-size:13px;align-items:center}
@@ -591,6 +588,45 @@ html,body{height:100%}
 .brb{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 8px}
 .brb .btn{font-size:12px;padding:6px 8px}
 @media (max-width:640px){.mutgrid{grid-template-columns:1fr}}
+/* === v67: мобильная компактность === */
+@media (pointer:coarse){
+  /* весь HUD постоянно полупрозрачный */
+  #hud{opacity:.7}
+  /* компактные полосы жизни/опыта */
+  .gauge{height:11px}
+  .gauge span{font-size:9px;padding:0 7px}
+  #xpG{height:9px}
+  #xpG span{font-size:8.5px}
+  .gauges{gap:3px}
+  #lvl{width:28px;height:28px;font-size:13px}
+  #pleft{min-width:0;gap:4px}
+  .sline{gap:7px}
+  .slot{width:74px;padding:4px 6px}
+  .slot .nm{font-size:11.5px}
+  .slot .am{font-size:10px}
+  #mm{width:84px;height:62px}
+  #wchip{min-width:100px}
+  #wNum{font-size:18px}
+  #score{font-size:20px}
+  /* доп-материалы компактно */
+  .bcard{padding:8px;gap:4px;font-size:12px}
+  .bcard canvas{width:58px;height:58px}
+  .bcard h4{font-size:13px}
+  .bgrid{max-height:64vh;gap:8px}
+  .codex{max-height:44vh}
+  .mrow{gap:6px}
+  .mrow .btn{padding:8px 10px;font-size:13px}
+}
+/* меню на мобильных: сетка 2×2, компактные кнопки */
+.mob #menu .mact{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mob #menu .mbtn{margin:0}
+.mob #menu .mact .big{width:100%;font-size:14px;padding:9px 6px;min-height:40px}
+.mob #menu #bHow{font-size:12px;min-height:34px;padding:6px}
+.mob #menu .mrow{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.mob #menu .mrow .btn{font-size:12px;padding:8px 6px;min-height:38px}
+/* построчная подача брифа в радио-канале */
+#commBody p{transition:opacity .45s}
+#commBody .chl{opacity:0}
 </style>
 </head>
 <body>
@@ -710,7 +746,7 @@ html,body{height:100%}
       <div>
         <div class=kick>Объект КРИМСОН-7 · карантин прорван</div>
         <h1 class=title>Crimson<span>Wastes</span></h1>
-        <div style="opacity:.5;font-size:11px;letter-spacing:.6px;margin-top:6px">BUILD v66</div>
+        <div style="opacity:.5;font-size:11px;letter-spacing:.6px;margin-top:6px">BUILD v67</div>
         <div class=drip></div>
         <div class="mobseg" id=dSeg3>
           <span class=lbl>Сложность</span>
@@ -807,20 +843,6 @@ html,body{height:100%}
           <button class=btn id=bFame>Зал славы</button>
         </div>
         <div class=mnote>Монстры, встреченные в бою · характеристики стволов и их апгрейды · все перки по редкости</div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class=screen id=cls>
-  <div class=si>
-    <div class=panel style="max-width:760px">
-      <div class=sh>ВЫБОР КЛАССА</div>
-      <p class=bsub>Кто ты в этот раз, стрелок? Класс задаёт стартовое оружие, слоты и уникальные перки. Выбор сохраняется — сменить можно в меню.</p>
-      <div class=svmap>
-        <button data-c=assault><b>ШТУРМОВИК</b><span>все стволы и 3 слота · универсальная подготовка КРИМСОН-7</span></button>
-        <button data-c=pyro><b>ПИРОМАН</b><span>огнемёт со старта, 1 свободный слот (+1 с экзоскелетом) · Огненный пояс и Огненный след</span></button>
-        <button data-c=engineer><b>ИНЖЕНЕР</b><span>без тяжёлого оружия (макс. Гроза) · два дрона, рывок-молния, неподдерживаемые стволы дают апгрейды</span></button>
       </div>
     </div>
   </div>
@@ -1003,17 +1025,6 @@ html,body{height:100%}
     </div>
     <div id=cards></div>
     <button class="btn ghost" id=bSkip>Пропустить · +25 HP</button>
-  </div>
-</div>
-
-<div class=screen id=briefV>
-  <div class=si>
-    <div class=panel style="max-width:600px">
-      <div class=sh>ГЕНЕРАЛ ВАЛИД · ЗАЩИЩЁННЫЙ КАНАЛ</div>
-      <h2 id=bvTitle style="margin:6px 0 12px">Брифинг перед прорывом</h2>
-      <div id=bvBody class=bvBody></div>
-      <div class=pact style="margin-top:16px"><button class="btn primary big" id=bvOk>Принято</button></div>
-    </div>
   </div>
 </div>
 
@@ -2796,6 +2807,11 @@ function commMsg(from, lines, dur) {
   COMM.q.push({ from, lines, dur: dur || 13 });
 }
 
+/* построчная подача: строки брифа появляются одна за другой, бой не останавливается */
+function commStaged(from, lines) {
+  COMM.q.push({ from, lines, dur: 7 + lines.length * 3, staged: true });
+}
+
 function updComm(dt) {
   const el = $('comm');
   if (!el) return;
@@ -2808,15 +2824,32 @@ function updComm(dt) {
     if (!COMM.q.length) return;
     const m = COMM.q.shift();
     $('commFrom').textContent = m.from;
-    $('commBody').innerHTML = m.lines.map(s => '<p>' + s + '</p>').join('');
+    $('commBody').innerHTML = m.lines.map(s => '<p' + (m.staged ? ' class=chl>' : '>') + s + '</p>').join('');
+    COMM.m = m;
+    if (m.staged) {
+      const ps = $('commBody').children;
+      if (ps[0]) ps[0].classList.remove('chl');
+      COMM.si = 0;
+      COMM.st = 2.4;
+    }
     COMM.t = m.dur;
     COMM.dur = m.dur;
     el.classList.add('on');
     return;
   }
+  /* строки брифа появляются одна за другой */
+  if (COMM.m && COMM.m.staged && COMM.si < COMM.m.lines.length - 1) {
+    COMM.st -= dt;
+    if (COMM.st <= 0) {
+      COMM.si++;
+      const ps = $('commBody').children;
+      if (ps[COMM.si]) ps[COMM.si].classList.remove('chl');
+      COMM.st = 2.4;
+    }
+  }
   COMM.t -= dt;
   $('commF').style.transform = 'scaleX(' + cl(COMM.t / COMM.dur, 0, 1) + ')';
-  if (COMM.t <= 0) { el.classList.remove('on'); COMM.out = .45; }
+  if (COMM.t <= 0) { el.classList.remove('on'); COMM.out = .45; COMM.m = null; }
 }
 
 $('comm').addEventListener('click', e => { e.stopPropagation(); COMM.t = 0; });
@@ -4765,16 +4798,11 @@ const GBRIEF = { done: false };
 
 /* универсальное модальное окно брифа — заголовок, текст и продолжение
    задаются вызовом; кнопка «Принято» замораживает игру до щелчка */
+/* бриф больше не модален: одна строка постепенно появляется за другой
+   в радио-канале Валида, бой не останавливается */
 function showBriefModal(title, paras, cb) {
-  if (VBRIEF.on) return;
-  VBRIEF.on = true;
-  VBRIEF.cb = cb;
-  state = 'brief';
-  K.clear();
-  md = false;
-  $('bvTitle').textContent = title;
-  $('bvBody').innerHTML = paras.map(s => '<p>' + s + '</p>').join('');
-  $('briefV').classList.add('on');
+  commStaged('ГЕНЕРАЛ ВАЛИД · ЗАЩИЩЁННЫЙ КАНАЛ', paras);
+  if (typeof cb === 'function') cb();
 }
 
 function showValidBrief() {
@@ -4815,17 +4843,6 @@ function showGateBrief() {
     startWave(36);
   });
 }
-
-$('bvOk').addEventListener('click', () => {
-  if (!VBRIEF.on) return;
-  VBRIEF.on = false;
-  $('briefV').classList.remove('on');
-  state = 'playing';
-  const cb = VBRIEF.cb;
-  VBRIEF.cb = null;
-  if (cb) cb();
-  else startWave(16);
-});
 
 /* ── ПЕРЕХОД МЕЖДУ ЛОКАЦИЯМИ ─────────────────────────────────────────────── */
 
@@ -14356,7 +14373,7 @@ $('bSkip').addEventListener('click', () => {
    31. ПОТОК ИГРЫ
    ══════════════════════════════════════════════════════════════ */
 function screens(id) {
-  ['menu', 'cls', 'pause', 'draft', 'over', 'pick', 'best', 'arms', 'skl', 'ach', 'fame', 'win', 'surv', 'mut', 'rel'].forEach(s => {
+  ['menu', 'pause', 'draft', 'over', 'pick', 'best', 'arms', 'skl', 'ach', 'fame', 'win', 'surv', 'mut', 'rel'].forEach(s => {
     const e = $(s);
     if (e) { e.classList.toggle('on', s === id); e.setAttribute('aria-hidden', String(s !== id)); }
   });
@@ -14450,13 +14467,11 @@ function reset() {
   TK.dcd = 0; TK.dashT = 0;
   for (const m of TK.mgs) { m.a = 0; m.cd = 0; }
   RES.left = 0; RES.max = 0; RES.drop = null;
-  VBRIEF.done = false; VBRIEF.on = false; VBRIEF.cb = null;
+  VBRIEF.done = false;
   BBRIEF.done = false; GBRIEF.done = false;
   BUNK.live = false; BUNK.dead = false; BUNK.hp = 0; BUNK.mg.length = 0; BUNK.hurtT = 0;
   labTrT = 0;
   SURV.on = false; SURV.map = 1;
-  const bv = $('briefV');
-  if (bv) bv.classList.remove('on');
   for (const k in HC) delete HC[k];
 }
 
@@ -14750,7 +14765,7 @@ function attract() {
   $('hud').classList.remove('on');
   $('bPause').style.display = 'none';
   $('touch').classList.remove('on');
-  screens(ST.get('cls') ? 'menu' : 'cls');
+  screens('menu');
   ['crawler', 'runner', 'splitter', 'brute', 'spitter', 'bomber', 'infector',
    'vampire', 'poisoner', 'thief', 'zombie', 'zombie', 'soldier', 'flamer',
    'mage', 'radThick', 'alien', 'runner'].forEach(t =>
