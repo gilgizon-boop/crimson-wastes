@@ -281,6 +281,7 @@ body.film-light #vig{animation:sflick .42s steps(2) infinite}
 #commBody p{margin:0}
 #commBar{height:3px;background:rgba(255,255,255,.09);margin-top:8px}
 #commBar i{display:block;height:100%;background:linear-gradient(90deg,#a06b00,var(--amber));transform-origin:left}
+#commOk{display:none}
 
 #touch{position:fixed;inset:0;z-index:15;display:none;pointer-events:none}
 #touch.on{display:block}
@@ -633,6 +634,9 @@ html,body{height:100%}
   #commBody{display:inline;font-size:11px;line-height:1.35;margin-top:0}
   #commBody p{display:inline;margin:0}
   #commBar{display:none}
+  /* бриф закрывается кнопкой ОК — прочитал, поле полностью видно */
+  #commOk{display:inline-block;margin:6px 0 0 10px;padding:4px 18px;font-family:var(--D);font-size:11px;letter-spacing:.2em;color:var(--acid);background:rgba(20,32,10,.8);border:1px solid rgba(158,240,26,.5);border-radius:3px}
+  #commOk:active{background:rgba(40,64,18,.9)}
 }
 /* меню на мобильных: сетка 2×2, компактные кнопки */
 .mob #menu .mact{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -740,6 +744,7 @@ html,body{height:100%}
   <div id=commHead><b id=commFrom>ГЕНЕРАЛ ВАЛИД</b><em>защищённый канал · щёлкни — скрыть</em></div>
   <div id=commBody></div>
   <div id=commBar><i id=commF></i></div>
+  <button id=commOk>ОК</button>
 </div>
 <div id=toasts></div>
 <div id=hint></div>
@@ -2460,7 +2465,7 @@ const K = new Set();
 let mx = 0, my = 0, md = false, mAct = false;
 let touchDev = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 let auto = false;
-const TC = { L: null, R: null, lx: 0, ly: 0, rx: 0, ry: 0 };
+const TC = { L: null, R: null, lx: 0, ly: 0, rx: 0, ry: 0, ldx: 0, ldy: 0, ltap: 0 };
 
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
@@ -2560,6 +2565,10 @@ addEventListener('touchstart', e => {
     const left = t.clientX < innerWidth * .5;
     const s = { id: t.identifier, ox: t.clientX, oy: t.clientY };
     if (left && !TC.L) {
+      /* двойной тап по зоне движения — рывок (кнопка РЫВОК тоже работает) */
+      const now = performance.now();
+      if (state === 'playing' && now - (TC.ltap || 0) < 320) dash();
+      TC.ltap = now;
       TC.L = s;
       sL.style.left = s.ox + 'px';
       sL.style.top = s.oy + 'px';
@@ -2585,6 +2594,7 @@ addEventListener('touchmove', e => {
       if (sd === 'L') {
         TC.lx = d > 4 ? dx / M : 0;
         TC.ly = d > 4 ? dy / M : 0;
+        if (d > 4) { TC.ldx = dx / M; TC.ldy = dy / M; } /* направление для рывка двойным тапом */
       } else {
         TC.rx = d > 10 ? dx / M : 0;
         TC.ry = d > 10 ? dy / M : 0;
@@ -2878,6 +2888,12 @@ function updComm(dt) {
 }
 
 $('comm').addEventListener('click', e => { e.stopPropagation(); COMM.t = 0; });
+/* ОК: прочитано — сообщение закрывается и больше не показывается, всё поле видно */
+$('commOk').addEventListener('click', e => {
+  e.stopPropagation();
+  if (COMM.m && COMM.m.staged && COMM.m.lines) COMM.si = COMM.m.lines.length - 1;
+  COMM.t = 0;
+});
 
 /* ══════════════════════════════════════════════════════════════
    14. ИГРОК — оружие, рывок, статусы
@@ -3372,6 +3388,9 @@ function dash() {
   if (touchDev && (TC.lx || TC.ly)) {
     dx = TC.lx;
     dy = TC.ly;
+  } else if (touchDev && (TC.ldx || TC.ldy)) {
+    dx = TC.ldx; /* двойной тап: рывок в сторону последнего движения */
+    dy = TC.ldy;
   } else {
     if (K.has('w') || K.has('arrowup') || K.has('ц')) dy--;
     if (K.has('s') || K.has('arrowdown') || K.has('ы')) dy++;
@@ -14779,7 +14798,7 @@ function startRun(keep) {
   h.style.display = '';
   h.style.opacity = '1';
   h.textContent = touchDev
-    ? 'Левый стик — движение · правый — прицел · АВТО — автоогонь'
+    ? 'Левый стик — движение (двойной тап — рывок) · правый — прицел/огонь · АВТО — автоогонь'
     : 'WASD · мышь · ЛКМ · SPACE — рывок · стреляй по квадратным шлюзам';
   setTimeout(() => {
     h.style.opacity = '0';
@@ -14906,7 +14925,7 @@ function startSurv(map) {
   h.style.display = '';
   h.style.opacity = '1';
   h.textContent = touchDev
-    ? 'Левый стик — движение · правый — прицел · АВТО — автоогонь'
+    ? 'Левый стик — движение (двойной тап — рывок) · правый — прицел/огонь · АВТО — автоогонь'
     : 'WASD · мышь · ЛКМ · SPACE — рывок · держись, сколько сможешь';
   setTimeout(() => {
     h.style.opacity = '0';
