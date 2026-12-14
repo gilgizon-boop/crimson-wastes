@@ -736,7 +736,7 @@ html,body{height:100%}
   <div class=stick id=stL><i></i></div>
   <div class=stick id=stR><i></i></div>
   <button class=tb id=tDash>РЫВОК</button>
-  <button class=tb id=tAuto>АВТО</button>
+  <button class="tb off" id=tAuto>АВТО</button>
   <button class=tb id=tTank style=display:none>ТАНК</button>
 </div>
 
@@ -2442,7 +2442,7 @@ function near(x, y, r, fn) {
 const K = new Set();
 let mx = 0, my = 0, md = false, mAct = false;
 let touchDev = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
-let auto = true;
+let auto = false;
 const TC = { L: null, R: null, lx: 0, ly: 0, rx: 0, ry: 0 };
 
 addEventListener('keydown', e => {
@@ -3000,7 +3000,7 @@ function dodgeShot(b) {
 }
 
 function agileSteal(e) {
-  const idx = P.slots.map((_, j) => j).slice(1).filter(i => P.slots[i]);
+  const idx = P.slots.map((_, j) => j).slice(1).filter(i => P.slots[i] && !(P.cls === 'pyro' && isFl(P.slots[i].id)));
   if (!idx.length || P.dead) return false;
   const i = idx[Math.floor(Math.random() * idx.length)];
   const s = P.slots[i];
@@ -3663,7 +3663,8 @@ function stashDrop() {
   };
   for (const s of cur) put(s);
   for (const s of old) put(s);
-  RES.drop = { x: P.x, y: P.y, slots: merged };
+  /* пустая куча (у пиромана с собой только «Пекло») — ничего не падает */
+  if (merged.some(m => m)) RES.drop = { x: P.x, y: P.y, slots: merged };
 }
 
 function resurrect() {
@@ -3682,9 +3683,10 @@ function resurrect() {
      фирменное «Пекло» пиромана не бросается и остаётся при герое */
   const keepFl = P.cls === 'pyro' ? P.slots.find(s => s && isFl(s.id)) : null;
   P.slots = P.slots.map((s, i) => i === 0 ? { id: 'pistol', am: Infinity } : null);
-  if (keepFl) P.slots[1] = { ...keepFl };
+  /* у пиромана «Осы» нет вовсе: фирменное «Пекло» возвращается в свой первый слот */
+  if (keepFl) P.slots[0] = { ...keepFl };
   P.flIdle = 0; P.flEmpty = false;
-  P.sl = keepFl ? 1 : 0; P.spin = 0; P.jam = 0; P.hot = 0;
+  P.sl = 0; P.spin = 0; P.jam = 0; P.hot = 0;
   const sp = P.spawn || { x: AR.w / 2, y: AR.h / 2 };
   P.x = sp.x; P.y = sp.y; P.vx = P.vy = 0; P.dt = 0; P.ddx = P.ddy = 0;
   P.ifr = 2.2; P.dcd = 1; P.fcd = .35; P.blk = 0;
@@ -3706,15 +3708,20 @@ function resurrect() {
 function grabDrop() {
   if (!RES.drop) return;
   const sl = RES.drop.slots.map(s => s ? { id: s.id, am: s.am } : null);
-  if (!sl[0]) sl[0] = { id: 'pistol', am: Infinity };
+  if (!sl[0] && P.cls !== 'pyro') sl[0] = { id: 'pistol', am: Infinity }; /* у пиромана «Осы» нет */
   /* «Пекло» пиромана не лежит в куче — вернуть его в снаряжение при подборе */
   const keepFl = P.cls === 'pyro' ? P.slots.find(s => s && isFl(s.id)) : null;
   if (keepFl && !sl.some(x => x && isFl(x.id))) {
-    const fi = sl.findIndex((x, j) => j > 0 && !x);
-    if (fi < 0) sl.push({ ...keepFl }); else sl[fi] = { ...keepFl };
+    /* «Пекло» возвращается в первый слот; вытесненная «Оса» не дублируется */
+    const displaced = sl[0];
+    sl[0] = { ...keepFl };
+    if (displaced && displaced.id !== 'pistol') {
+      const fi = sl.findIndex((x, j) => j > 0 && !x);
+      if (fi < 0) sl.push(displaced); else sl[fi] = displaced;
+    }
   }
   P.slots = sl;
-  P.sl = sl[1] ? 1 : 0;
+  P.sl = sl[0] && sl[0].id !== 'pistol' ? 0 : (sl[1] ? 1 : 0);
   RES.drop = null;
   syncSlots(true);
   toast('Снаряжение возвращено', C.gold);
@@ -10444,9 +10451,10 @@ function updP(dt) {
   }
 
   const w = cw();
-  const want = DB.stun <= 0 && (md || (touchDev && ((TC.rx || TC.ry) || (auto && (
+  /* мобильные: стрельба только при удержании правого стика (прицела); автоогонь — только если включён тумблер АВТО */
+  const want = DB.stun <= 0 && (md || (touchDev && (auto ? (
     E.some(e => !e.dead && d2(e.x, e.y, P.x, P.y) < 720 * 720) ||
-    GT.some(g => !g.dead && d2(g.x, g.y, P.x, P.y) < 520 * 520))))));
+    GT.some(g => !g.dead && d2(g.x, g.y, P.x, P.y) < 520 * 520)) : (TC.rx || TC.ry))));
   if (P.inTank) {
     /* танковое вооружение вместо личного */
     tankFire(want, dt);

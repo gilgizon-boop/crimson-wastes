@@ -736,7 +736,7 @@ html,body{height:100%}
   <div class=stick id=stL><i></i></div>
   <div class=stick id=stR><i></i></div>
   <button class=tb id=tDash>РЫВОК</button>
-  <button class=tb id=tAuto>АВТО</button>
+  <button class="tb off" id=tAuto>АВТО</button>
   <button class=tb id=tTank style=display:none>ТАНК</button>
 </div>
 
@@ -2442,7 +2442,7 @@ function near(x, y, r, fn) {
 const K = new Set();
 let mx = 0, my = 0, md = false, mAct = false;
 let touchDev = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
-let auto = true;
+let auto = false;
 const TC = { L: null, R: null, lx: 0, ly: 0, rx: 0, ry: 0 };
 
 addEventListener('keydown', e => {
@@ -10451,9 +10451,10 @@ function updP(dt) {
   }
 
   const w = cw();
-  const want = DB.stun <= 0 && (md || (touchDev && ((TC.rx || TC.ry) || (auto && (
+  /* мобильные: стрельба только при удержании правого стика (прицела); автоогонь — только если включён тумблер АВТО */
+  const want = DB.stun <= 0 && (md || (touchDev && (auto ? (
     E.some(e => !e.dead && d2(e.x, e.y, P.x, P.y) < 720 * 720) ||
-    GT.some(g => !g.dead && d2(g.x, g.y, P.x, P.y) < 520 * 520))))));
+    GT.some(g => !g.dead && d2(g.x, g.y, P.x, P.y) < 520 * 520)) : (TC.rx || TC.ry))));
   if (P.inTank) {
     /* танковое вооружение вместо личного */
     tankFire(want, dt);
