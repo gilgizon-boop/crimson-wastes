@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -937,8 +937,8 @@ html,body{height:100%}
       <div class=sr>
         <span class=lbl>Язык</span>
         <div class=seg id=langSeg>
-          <button data-l=ru class=on>Русский</button>
-          <button data-l=en>English</button>
+          <button data-l=ru>Русский</button>
+          <button data-l=en class=on>English</button>
           <button data-l=tt>Татарча</button>
         </div>
       </div>
@@ -1287,7 +1287,7 @@ window.CW_I18N_TT_RX = [
 /* ── i18n engine (v66) ─────────────────────────────────────────────
    Русский — исходный язык. tr() — строки canvas, tx() — DOM-текст.
    Незнакомые строки остаются на русском (фолбэк). */
-let CW_LANG = 'ru';
+let CW_LANG = 'en';
 
 function cwDict() {
   return CW_LANG === 'en' ? [window.CW_I18N_EN, window.CW_I18N_EN_RX]
@@ -15523,7 +15523,7 @@ requestAnimationFrame(frame);
 </script>
 <script>
 (function () {
-  try { CW_LANG = (typeof ST !== 'undefined' && ST.get('lang')) || 'ru'; } catch (e) { CW_LANG = 'ru'; }
+  try { CW_LANG = (typeof ST !== 'undefined' && ST.get('lang')) || 'en'; } catch (e) { CW_LANG = 'en'; }
   if (CW_LANG !== 'ru') cwApply(document.body);
   cwCss();
   const seg = document.getElementById('langSeg');
